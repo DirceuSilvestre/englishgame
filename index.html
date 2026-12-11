@@ -1,0 +1,2413 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="blue">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#1850a8" id="meta-theme-color" />
+    <meta name="description" content="Jogo gratuito de inglês americano com blocos: aprenda a regra em 20 segundos, monte frases sorteadas do Present Simple ao Third Conditional e entenda artigos (a, an, the) e terminações verbais (-s, -ed, -ing) jogando. Níveis fácil, médio e difícil, temas azul, claro, escuro e alto contraste, no celular ou no computador." />
+    <meta property="og:title" content="Jogo de aprendizado de inglês com blocos" />
+    <meta property="og:description" content="Aprenda a regra, monte a frase com blocos e entenda o porquê de cada peça: a book, play + ing = playing, study → studies. Do A1 ao C1 (IELTS)." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <link rel="icon" href="data:," />
+    <title>Jogo de aprendizado de inglês com blocos — aprenda a regra e monte a frase</title>
+    <!-- Publicação (GitHub → Vercel → AdSense): este index.html é o jogo
+         completo, incluindo guia de regras, divulgação rotulada da Escola
+         Popular SD e seção de Privacidade/Termos. Na raiz do repositório
+         vão também: ads.txt (só com o ID real de editor do AdSense, no
+         formato google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0),
+         robots.txt e sitemap.xml apontando para o domínio da Vercel.
+         O script oficial do AdSense só entra depois da aprovação do site,
+         e os blocos de anúncio devem ficar longe dos controles do jogo.
+         Nunca clique nos próprios anúncios nem peça cliques. -->
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebApplication","name":"Jogo de aprendizado de inglês com blocos","applicationCategory":"EducationalApplication","operatingSystem":"Web","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"description":"Jogo de blocos para aprender gramática do inglês americano: artigos, terminações verbais e tempos verbais do A1 ao C1."}
+    </script>
+    <style>
+      /* ================================================================
+         Block English — MVP em um único arquivo.
+         Zero dependências externas, zero imagens, fontes do sistema:
+         pensado para rodar leve até num Raspberry Pi.
+         ================================================================ */
+      /* Temas (teoria das cores aplicada ao aprendizado):
+         AZUL (padrão ao abrir): azul transmite calma, foco e confiança —
+         ideal para estudar sem cansaço visual. Os botões de ação usam
+         laranja, cor complementar do azul, para chamar a atenção sem
+         gritar; os blocos usam tons análogos e complementares suaves,
+         sempre com texto escuro legível.
+         CLARO: fundo quase branco para quem prefere leitura em papel.
+         ESCURO: fundo quase preto para jogar à noite.
+         ALTO CONTRASTE: preto, branco e amarelo, bordas grossas e
+         padrões diferentes por tipo de bloco — a cor nunca é a única
+         pista, o que ajuda quem tem baixa visão ou daltonismo. */
+      :root, html[data-theme="blue"] {
+        color-scheme: light;
+        --bg: #1850a8;
+        --bg-image: radial-gradient(900px 500px at 15% -5%, rgba(56,189,248,.55), transparent 60%),
+                    radial-gradient(800px 520px at 95% 0%, rgba(45,212,191,.35), transparent 55%),
+                    linear-gradient(160deg, #123f8f 0%, #1d6fd1 58%, #155e9e 100%);
+        --surface: #f2f7ff;
+        --surface-2: #dbeafe;
+        --ink: #102a52;
+        --ink-soft: #35507d;
+        --on-bg: #ffffff;
+        --on-bg-soft: #d7e7ff;
+        --line: #9dbde8;
+        --brand: #c2410c;
+        --brand-ink: #ffffff;
+        --good: #137a3f;
+        --good-bg: #dcf2e3;
+        --bad: #b3261e;
+        --bad-bg: #fbe7e5;
+        --warn-bg: #fef3c7;
+        --shadow: 0 2px 0 rgba(16, 42, 82, .28);
+        --radius: 14px;
+        --block-ink: #17203a;
+        --block-line: rgba(23, 32, 58, .35);
+        --t-subject: #93c5fd; --t-auxiliary: #c4b5fd; --t-verb: #86efac;
+        --t-ending-a: #fde68a; --t-ending-b: #fcd34d; --t-object: #fdba74;
+        --t-article: #e7e5e4; --t-adjective: #f9a8d4; --t-adverb: #67e8f9;
+        --t-preposition: #bef264; --t-conjunction: #a5b4fc; --t-negation: #fca5a5;
+      }
+      html[data-theme="light"] {
+        color-scheme: light;
+        --bg: #f8fafc; --bg-image: none;
+        --surface: #ffffff; --surface-2: #eef2ff;
+        --ink: #17203a; --ink-soft: #4c5878;
+        --on-bg: #17203a; --on-bg-soft: #4c5878;
+        --line: #cbd5e1; --brand: #1d4ed8; --brand-ink: #ffffff;
+        --good: #137a3f; --good-bg: #e2f4e7;
+        --bad: #b3261e; --bad-bg: #fbe7e5; --warn-bg: #fff3d6;
+        --shadow: 0 2px 0 rgba(23, 32, 58, .16);
+        --block-ink: #17203a; --block-line: rgba(23, 32, 58, .3);
+        --t-subject: #bcd4ff; --t-auxiliary: #dec9ff; --t-verb: #b9ecc6;
+        --t-ending-a: #ffe08a; --t-ending-b: #ffd968; --t-object: #ffd9ae;
+        --t-article: #e8e4d8; --t-adjective: #ffc7dd; --t-adverb: #b2ecec;
+        --t-preposition: #d9f99d; --t-conjunction: #c9c2ff; --t-negation: #ffbdb8;
+      }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #070d1f;
+        --bg-image: radial-gradient(900px 500px at 15% -5%, rgba(37,99,235,.35), transparent 60%),
+                    linear-gradient(160deg, #0a1226 0%, #070d1f 70%);
+        --surface: #141e36; --surface-2: #1e2a4a;
+        --ink: #f1f5ff; --ink-soft: #b6c2e0;
+        --on-bg: #f1f5ff; --on-bg-soft: #b6c2e0;
+        --line: #3b4c78; --brand: #fb923c; --brand-ink: #231303;
+        --good: #5fd68d; --good-bg: #173526;
+        --bad: #ff9d97; --bad-bg: #3d1d1b; --warn-bg: #3a2f14;
+        --shadow: 0 2px 0 rgba(0, 0, 0, .5);
+        --block-ink: #17203a; --block-line: rgba(0, 0, 0, .45);
+        --t-subject: #93c5fd; --t-auxiliary: #c4b5fd; --t-verb: #86efac;
+        --t-ending-a: #fde68a; --t-ending-b: #fcd34d; --t-object: #fdba74;
+        --t-article: #e7e5e4; --t-adjective: #f9a8d4; --t-adverb: #67e8f9;
+        --t-preposition: #bef264; --t-conjunction: #a5b4fc; --t-negation: #fca5a5;
+      }
+      html[data-theme="contrast"] {
+        color-scheme: dark;
+        --bg: #000000; --bg-image: none;
+        --surface: #000000; --surface-2: #161616;
+        --ink: #ffffff; --ink-soft: #f5f5f5;
+        --on-bg: #ffffff; --on-bg-soft: #f5f5f5;
+        --line: #ffffff; --brand: #ffff00; --brand-ink: #000000;
+        --good: #00e676; --good-bg: #00331a;
+        --bad: #ff8a80; --bad-bg: #3d0000; --warn-bg: #262600;
+        --shadow: none;
+        --block-ink: #000000; --block-line: #000000;
+        /* Padrões distintos por tipo: a forma ajuda quem não distingue cores. */
+        --t-subject: #ffffff;
+        --t-auxiliary: repeating-linear-gradient(45deg, #ffffff 0 8px, #7dd3fc 8px 16px);
+        --t-verb: repeating-linear-gradient(-45deg, #ffffff 0 8px, #86efac 8px 16px);
+        --t-ending-a: #fef08a; --t-ending-b: #facc15;
+        --t-object: repeating-linear-gradient(0deg, #ffffff 0 8px, #fdba74 8px 16px);
+        --t-article: #d4d4d4;
+        --t-adjective: repeating-linear-gradient(90deg, #ffffff 0 8px, #f9a8d4 8px 16px);
+        --t-adverb: repeating-linear-gradient(135deg, #ffffff 0 6px, #67e8f9 6px 12px);
+        --t-preposition: repeating-linear-gradient(60deg, #ffffff 0 8px, #bef264 8px 16px);
+        --t-conjunction: repeating-linear-gradient(-60deg, #ffffff 0 8px, #a5b4fc 8px 16px);
+        --t-negation: repeating-linear-gradient(45deg, #ffffff 0 6px, #fca5a5 6px 12px);
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background-color: var(--bg);
+        background-image: var(--bg-image);
+        background-attachment: fixed;
+        color: var(--ink);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button { font: inherit; cursor: pointer; min-height: 3rem; }
+      body.large-text { font-size: 118%; }
+      body.large-text .block .word { font-size: 1.35rem; }
+      body.large-text .block { min-height: 68px; }
+      button:focus-visible, summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+      .wrap { max-width: 1020px; margin: 0 auto; padding: 14px 14px 48px; }
+
+      /* ---------- Temas de cor (topo) ---------- */
+      .theme-bar {
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+        padding: 4px 0 2px; color: var(--on-bg);
+      }
+      .theme-bar .theme-label { font-weight: 800; margin-right: 2px; }
+      .theme-btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 999px; padding: 7px 16px; font-weight: 700;
+      }
+      .theme-btn .dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--block-line); flex: none; }
+      .theme-btn[data-theme-btn="blue"] .dot { background: linear-gradient(135deg, #1d6fd1 55%, #f97316 55%); }
+      .theme-btn[data-theme-btn="light"] .dot { background: #ffffff; }
+      .theme-btn[data-theme-btn="dark"] .dot { background: #070d1f; }
+      .theme-btn[data-theme-btn="contrast"] .dot { background: linear-gradient(135deg, #000000 50%, #ffff00 50%); }
+      .theme-btn[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+      html[data-theme="contrast"] .theme-btn,
+      html[data-theme="contrast"] .btn,
+      html[data-theme="contrast"] .diff-btn,
+      html[data-theme="contrast"] .card,
+      html[data-theme="contrast"] .stat { border-width: 3px; }
+      html[data-theme="contrast"] button:focus-visible,
+      html[data-theme="contrast"] summary:focus-visible,
+      html[data-theme="contrast"] a:focus-visible { outline: 4px solid var(--brand); outline-offset: 3px; }
+      /* No alto contraste a etiqueta do bloco nunca some — nem no Difícil. */
+      html[data-theme="contrast"] .block .type { display: block; opacity: 1; }
+      html[data-theme="contrast"] .progress { border: 2px solid #ffffff; background: #000000; }
+
+      /* ---------- HUD / placar rápido ---------- */
+      .hud {
+        position: sticky; top: 0; z-index: 20;
+        background-color: var(--bg);
+        background-image: var(--bg-image);
+        background-attachment: fixed;
+        padding: 10px 0 8px;
+      }
+      .hud-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .stat {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+        padding: 6px 14px; font-size: .92rem; white-space: nowrap;
+      }
+      .stat b { font-variant-numeric: tabular-nums; }
+      .stat .lbl { color: var(--ink-soft); }
+      .hud .spacer { flex: 1; }
+      .btn {
+        border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 999px; padding: 8px 16px; font-weight: 600;
+      }
+      .btn:hover { border-color: var(--brand); }
+      .btn-primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); font-size: 1.05rem; padding: 10px 26px; }
+      .btn-danger { color: var(--bad); }
+      .progress { height: 10px; background: var(--surface-2); border-radius: 999px; margin-top: 10px; overflow: hidden; }
+      .progress > div { height: 100%; width: 0; background: var(--brand); border-radius: 999px; transition: width .45s ease; }
+
+      /* ---------- Cartão do desafio ---------- */
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); padding: 18px; margin-top: 14px;
+      }
+      .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .badge {
+        font-size: .8rem; font-weight: 700; letter-spacing: .02em;
+        background: var(--surface-2); border: 1px solid var(--line);
+        border-radius: 999px; padding: 4px 12px;
+      }
+      .badge.cefr { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+      .timer { margin-left: auto; color: var(--ink-soft); font-variant-numeric: tabular-nums; font-size: .92rem; }
+      h1.mission { font-size: clamp(1.35rem, 4.5vw, 1.9rem); line-height: 1.25; margin: 12px 0 4px; }
+      h1.mission .quote { color: var(--brand); }
+      .idea { color: var(--ink-soft); margin: 0; }
+      .formula {
+        display: none; margin-top: 12px; background: var(--warn-bg);
+        border: 2px solid var(--brand);
+        border-radius: 10px; padding: 10px 14px; font-size: .98rem;
+      }
+      .formula.show { display: block; }
+      .formula code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 700; }
+
+      /* ---------- Nível, passos e regra antes de jogar ---------- */
+      .steps { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 14px; padding: 0; list-style: none; font-weight: 700; }
+      .steps li { display: flex; align-items: center; gap: 8px; }
+      .steps .n { background: var(--brand); color: var(--brand-ink); width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .95rem; flex: none; }
+      .difficulty { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+      .difficulty .diff-label { font-weight: 800; margin-right: 2px; }
+      .diff-btn { border: 2px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 999px; padding: 8px 20px; font-weight: 800; min-height: 3rem; }
+      .diff-btn[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+      .diff-desc { color: var(--ink-soft); margin: 0 0 14px; font-size: .95rem; }
+      details.rule { margin-top: 14px; border: 2px solid var(--brand); border-radius: var(--radius); background: var(--surface-2); }
+      details.rule > summary { cursor: pointer; font-weight: 800; font-size: 1.05rem; padding: 14px 16px; min-height: 3rem; }
+      .rule-body { padding: 0 16px 14px; }
+      .rule-body p { margin: 8px 0; }
+      .rule-body code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 700; background: var(--surface); border-radius: 8px; padding: 2px 8px; }
+      .rule-body .transform { font-size: 1.05rem; }
+      /* Divulgação da escola parceira: bloco separado do jogo, rotulado
+         como publicidade e longe dos controles — nunca dentro da área de
+         jogo, para não gerar clique acidental nem confundir o jogador. */
+      .partner { margin-top: 28px; border: 2px solid var(--brand); border-radius: var(--radius); padding: 20px; background: var(--surface); }
+      .partner .ad-label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); margin: 0 0 8px; }
+      .partner h2 { margin: 0 0 8px; font-size: 1.45rem; line-height: 1.25; }
+      .partner p { margin: 8px 0; }
+      .partner ul { margin: 12px 0; padding-left: 22px; }
+      .partner li { margin: 6px 0; }
+      .partner .contact-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+      .partner .contact-row a {
+        display: inline-flex; align-items: center; min-height: 3rem;
+        border-radius: 999px; padding: 10px 20px; font-weight: 700;
+        text-decoration: none; border: 2px solid var(--brand);
+        color: var(--brand); background: var(--surface);
+      }
+      .partner .contact-row a.primary { background: var(--brand); color: var(--brand-ink); }
+      .partner .contact-row a:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+      .partner .disclosure { color: var(--ink-soft); font-size: .9rem; margin-top: 16px; }
+      footer.site-footer { margin-top: 28px; color: var(--on-bg-soft); font-size: .92rem; }
+      footer.site-footer nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 10px; }
+      footer.site-footer a { color: var(--on-bg); text-decoration: underline; font-weight: 600; }
+
+      /* ---------- Fileira da frase (tray) ---------- */
+      .tray-label { font-weight: 700; margin: 18px 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      .tray-label .how { font-weight: 400; color: var(--ink-soft); font-size: .88rem; }
+      .tray {
+        min-height: 86px; border: 2px dashed var(--line); border-radius: var(--radius);
+        background: var(--surface-2); padding: 12px;
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; align-content: flex-start;
+      }
+      .tray.over { border-color: var(--brand); }
+      .tray .empty { color: var(--ink-soft); align-self: center; margin: 0 auto; text-align: center; }
+      .period { align-self: flex-end; font-size: 1.6rem; font-weight: 800; line-height: 1; padding-bottom: 6px; }
+
+      /* ---------- Blocos ---------- */
+      .block {
+        border: 2px solid var(--block-line); border-bottom-width: 5px;
+        border-radius: 12px; padding: 8px 16px 7px; text-align: center;
+        color: var(--block-ink); box-shadow: var(--shadow); min-height: 60px; min-width: 56px;
+        display: inline-flex; flex-direction: column; justify-content: center; gap: 0;
+        user-select: none; -webkit-user-select: none; touch-action: manipulation;
+      }
+      .block .word { font-weight: 800; font-size: 1.12rem; line-height: 1.15; }
+      .block .type { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .72; line-height: 1.2; }
+      .block:active { transform: translateY(2px); border-bottom-width: 3px; }
+      .block.used { opacity: .28; pointer-events: none; }
+      .block.dragging { opacity: .45; }
+      /* Cores por tipo gramatical — sempre as mesmas, para virar memória visual */
+      .t-subject    { background: var(--t-subject); }
+      .t-auxiliary  { background: var(--t-auxiliary); }
+      .t-verb       { background: var(--t-verb); }
+      .t-ending     { background: repeating-linear-gradient(45deg, var(--t-ending-a) 0 10px, var(--t-ending-b) 10px 20px); border-style: dashed; }
+      .block.t-ending .word { font-size: 1.02rem; }
+      body[data-difficulty="hard"] .block .type { display: none; }
+      .t-object     { background: var(--t-object); }
+      .t-article    { background: var(--t-article); }
+      .t-adjective  { background: var(--t-adjective); }
+      .t-adverb     { background: var(--t-adverb); }
+      .t-preposition{ background: var(--t-preposition); }
+      .t-conjunction{ background: var(--t-conjunction); }
+      .t-negation   { background: var(--t-negation); }
+      html[data-theme="contrast"] .block { border: 3px solid #000; border-bottom-width: 6px; box-shadow: none; }
+      html[data-theme="contrast"] .block .type { font-size: .78rem; }
+
+      /* ---------- Banco de blocos ---------- */
+      .bank { margin-top: 18px; }
+      .bank-group { margin-bottom: 14px; }
+      .bank-group h3 {
+        margin: 0 0 8px; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft);
+        display: flex; align-items: center; gap: 8px;
+      }
+      .swatch { width: 16px; height: 16px; border-radius: 5px; border: 1px solid var(--block-line); display: inline-block; }
+      .bank-row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+      /* ---------- Ações e feedback ---------- */
+      .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; }
+      .feedback { display: none; margin-top: 16px; border-radius: 12px; padding: 14px 16px; font-size: 1rem; }
+      .feedback.show { display: block; }
+      .feedback.good { background: var(--good-bg); }
+      .feedback.bad { background: var(--bad-bg); }
+      .feedback.info { background: var(--warn-bg); }
+      .feedback .sentence { font-size: 1.2rem; font-weight: 800; }
+      .feedback p { margin: 6px 0; }
+      .feedback .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+
+      /* ---------- Mapa de fases ---------- */
+      .map { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+      .map button {
+        width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink); font-weight: 800; position: relative;
+      }
+      .map button.current { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+      .map button.done { background: var(--good-bg); border-color: var(--good); }
+      .map button:disabled { opacity: .4; cursor: not-allowed; }
+      .map-legend { color: var(--ink-soft); font-size: .88rem; margin: 8px 0 0; }
+
+      /* ---------- Guia ---------- */
+      details.guide { margin-top: 14px; }
+      details.guide > summary {
+        cursor: pointer; font-weight: 700; background: var(--surface);
+        border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; min-height: 2.75rem;
+      }
+      .guide-body { background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding: 6px 18px 18px; }
+      .guide-body h3 { margin: 20px 0 8px; }
+      .guide-body p, .guide-body li { color: var(--ink); }
+      .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; padding: 0; list-style: none; }
+      .legend li { display: flex; gap: 10px; align-items: flex-start; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+      .legend .swatch { flex: none; margin-top: 3px; width: 20px; height: 20px; }
+      .legend small { display: block; color: var(--ink-soft); }
+      table.tenses { width: 100%; border-collapse: collapse; font-size: .94rem; }
+      table.tenses th, table.tenses td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      table.tenses th { color: var(--ink-soft); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+      @media (max-width: 640px) {
+        table.tenses thead { display: none; }
+        table.tenses tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+        table.tenses td { display: block; border: 0; padding: 2px 10px; }
+        table.tenses td:first-child { font-weight: 800; }
+      }
+
+      /* ---------- Modais ---------- */
+      .overlay {
+        position: fixed; inset: 0; z-index: 50; display: none;
+        background: rgba(10, 15, 35, .55); padding: 16px;
+        align-items: center; justify-content: center;
+      }
+      .overlay.show { display: flex; }
+      .modal {
+        background: var(--surface); color: var(--ink); border-radius: 18px;
+        max-width: 560px; width: 100%; max-height: calc(100dvh - 32px); overflow: auto;
+        padding: 24px; text-align: center;
+        padding-bottom: max(24px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      .modal h2 { margin: 0 0 8px; font-size: 1.7rem; }
+      .modal .big-sentence { font-size: 1.35rem; font-weight: 800; color: var(--brand); margin: 10px 0 2px; }
+      .modal .translation { color: var(--ink-soft); margin: 0 0 10px; }
+      .modal .explain { text-align: left; background: var(--surface-2); border-radius: 12px; padding: 12px 16px; }
+      .modal .points { font-size: 1.15rem; font-weight: 800; color: var(--good); margin: 12px 0 0; }
+      .modal .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+      .score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 10px; margin: 14px 0; }
+      .score-grid .cell { background: var(--surface-2); border-radius: 12px; padding: 12px 6px; }
+      .score-grid .num { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .score-grid .cap { color: var(--ink-soft); font-size: .82rem; }
+      .history { text-align: left; max-height: 260px; overflow: auto; margin-top: 8px; }
+      .history h3 { margin: 14px 0 6px; font-size: 1rem; }
+      .history ul { margin: 0; padding-left: 20px; }
+      .history li { margin: 4px 0; }
+      .history .ok { color: var(--good); font-weight: 700; }
+      .history .no { color: var(--bad); font-weight: 700; }
+      .stars { font-size: 2rem; letter-spacing: .2em; color: #e8a400; margin: 6px 0; }
+
+      /* Confete leve (só transform/opacity, removido do DOM ao terminar) */
+      .confetti { position: fixed; top: -14px; width: 10px; height: 14px; z-index: 60; pointer-events: none; border-radius: 2px; animation: fall 1.6s ease-in forwards; }
+      @keyframes fall { to { transform: translateY(105dvh) rotate(560deg); opacity: .15; } }
+      @media (prefers-reduced-motion: reduce) {
+        .confetti { display: none; }
+        .progress > div { transition: none; }
+        .block:active { transform: none; }
+      }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      /* Celular / telas estreitas: alvos grandes, sem rolagem lateral e
+         topo compacto para a missão aparecer sem rolar muito. */
+      @media (max-width: 640px) {
+        .wrap { padding: 10px 10px 40px; }
+        .card { padding: 14px 12px; }
+        .stat { padding: 5px 10px; font-size: .85rem; }
+        .hud .btn { padding: 6px 12px; font-size: .9rem; }
+        .block { padding: 8px 12px 7px; }
+        .block .word { font-size: 1.08rem; }
+        .actions .btn-primary { flex: 1 1 100%; min-height: 3.5rem; font-size: 1.15rem; }
+        .steps { gap: 6px 12px; font-size: .92rem; margin-bottom: 10px; }
+        .steps .n { width: 24px; height: 24px; font-size: .85rem; }
+        .difficulty .diff-label { flex: 1 1 100%; }
+        .diff-btn { flex: 1 1 0; padding: 8px 4px; }
+        .modal { padding: 18px 14px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- Temas de cor: o jogo sempre abre no azul; claro, escuro e alto
+           contraste (para quem tem problemas de visão) ficam a um toque. -->
+      <div class="theme-bar" role="group" aria-label="Tema de cores">
+        <span class="theme-label" id="theme-label">Tema:</span>
+        <button class="theme-btn" type="button" data-theme-btn="blue" aria-pressed="true" aria-label="Tema azul, o padrão ao abrir"><span class="dot" aria-hidden="true"></span>Azul</button>
+        <button class="theme-btn" type="button" data-theme-btn="light" aria-pressed="false" aria-label="Tema claro, fundo branco"><span class="dot" aria-hidden="true"></span>Claro</button>
+        <button class="theme-btn" type="button" data-theme-btn="dark" aria-pressed="false" aria-label="Tema escuro, fundo preto"><span class="dot" aria-hidden="true"></span>Escuro</button>
+        <button class="theme-btn" type="button" data-theme-btn="contrast" aria-pressed="false" aria-label="Alto contraste, para quem tem problemas de visão"><span class="dot" aria-hidden="true"></span>Alto contraste</button>
+      </div>
+      <!-- HUD: placar rápido sempre visível -->
+      <header class="hud" aria-label="Placar rápido">
+        <div class="hud-row">
+          <span class="stat"><span class="lbl">Pontos</span> <b id="hud-points">0</b></span>
+          <span class="stat"><span class="lbl">Acertos</span> <b id="hud-hits">0</b></span>
+          <span class="stat"><span class="lbl">Erros</span> <b id="hud-misses">0</b></span>
+          <span class="stat"><span class="lbl">Sequência</span> <b id="hud-streak">0</b></span>
+          <span class="spacer"></span>
+          <button class="btn" id="btn-textsize" type="button" aria-pressed="false">Letra maior</button>
+          <button class="btn" id="btn-sound" type="button" aria-pressed="true">Som: ligado</button>
+          <button class="btn" id="btn-score" type="button">Placar</button>
+          <button class="btn btn-danger" id="btn-stop" type="button">Parar jogo</button>
+        </div>
+        <div class="progress" role="progressbar" aria-label="Progresso das fases" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0" id="progress-bar">
+          <div id="progress-fill"></div>
+        </div>
+      </header>
+
+      <main>
+        <!-- Desafio atual -->
+        <section class="card" aria-labelledby="mission">
+          <ol class="steps" aria-label="Como jogar">
+            <li><span class="n">1</span> Aprenda a regra</li>
+            <li><span class="n">2</span> Toque nos blocos na ordem</li>
+            <li><span class="n">3</span> Verifique a frase</li>
+          </ol>
+          <div class="difficulty" role="group" aria-label="Nível de dificuldade">
+            <span class="diff-label" id="diff-label">Nível:</span>
+            <button class="diff-btn" type="button" data-diff="easy" aria-pressed="false">Fácil</button>
+            <button class="diff-btn" type="button" data-diff="medium" aria-pressed="true">Médio</button>
+            <button class="diff-btn" type="button" data-diff="hard" aria-pressed="false">Difícil</button>
+          </div>
+          <p class="diff-desc" id="diff-desc"></p>
+          <div class="badges">
+            <span class="badge cefr" id="badge-cefr">A1</span>
+            <span class="badge" id="badge-tense">Present Simple</span>
+            <span class="badge" id="badge-phase">Fase 1 de 15</span>
+            <span class="timer" id="timer" aria-label="Tempo nesta fase">0:00</span>
+          </div>
+          <h1 class="mission" id="mission">Monte a frase: <span class="quote" id="mission-text"></span></h1>
+          <p class="idea" id="idea"></p>
+          <!-- Teoria dentro do jogo: regra curta ANTES de montar, prática
+               montando e explicação do porquê DEPOIS de acertar. Ninguém
+               precisa estudar gramática antes de jogar. -->
+          <details class="rule" id="rule-card" open>
+            <summary id="rule-summary">Aprenda a regra em 20 segundos — antes de montar</summary>
+            <div class="rule-body" id="rule-body"></div>
+          </details>
+          <div class="formula" id="formula"></div>
+
+          <div class="tray-label">
+            <span>Sua frase em inglês</span>
+            <span class="how" id="tray-how">Toque num bloco para adicionar · toque num bloco colocado para retirar</span>
+          </div>
+          <div class="tray" id="tray" aria-label="Fileira da sua frase"></div>
+
+          <div class="bank" id="bank" aria-label="Banco de blocos"></div>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="btn-check" type="button">Verificar frase</button>
+            <button class="btn" id="btn-hint" type="button">Dica −10 pts</button>
+            <button class="btn" id="btn-clear" type="button">Limpar</button>
+            <button class="btn" id="btn-reveal" type="button" hidden>Mostrar a resposta</button>
+          </div>
+
+          <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+        </section>
+
+        <!-- Mapa de fases -->
+        <section class="card" aria-labelledby="map-title">
+          <h2 id="map-title" style="margin:0">Mapa de fases — do básico ao IELTS</h2>
+          <div class="map" id="map"></div>
+          <p class="map-legend">A1–A2: presente, passado e futuro do dia a dia · B1: tempos perfeitos · B2–C1: estruturas cobradas em provas como o IELTS. Acerte uma fase para desbloquear a próxima. Cada fase tem um grupo de 5 frases da mesma estrutura: ao entrar, uma é sorteada — sem repetir até o grupo acabar. Voltar a uma fase é jogar uma frase nova.</p>
+          <p style="margin:10px 0 0"><button class="btn" id="btn-unlock" type="button">Modo professor/teste: desbloquear todas as fases</button></p>
+        </section>
+
+        <!-- Guia dos blocos e dos tempos -->
+        <details class="guide">
+          <summary>Guia de regras do inglês: cores dos blocos, artigos, terminações e tempos verbais</summary>
+          <div class="guide-body">
+            <h3>As cores são os tipos de palavra</h3>
+            <p>Em inglês (padrão dos Estados Unidos), a ordem básica da frase é <strong>Sujeito + Verbo + Complemento</strong>. Cada cor aparece sempre no mesmo papel, para você reconhecer a estrutura de relance:</p>
+            <ul class="legend" id="legend"></ul>
+
+            <h3>Artigos: por que “a book”, e não só “book”?</h3>
+            <p>Em português dizemos “estou lendo um livro”; em inglês, substantivo contável no singular quase sempre precisa de um artigo na frente. A escolha conta uma historinha:</p>
+            <table class="tenses">
+              <thead><tr><th>Artigo</th><th>Quando usar</th><th>Exemplo</th></tr></thead>
+              <tbody>
+                <tr><td><strong>a</strong></td><td>Um/uma qualquer, primeira vez que aparece, antes de som de consoante</td><td><em>I am reading <strong>a</strong> book</em> — um livro (qualquer um)</td></tr>
+                <tr><td><strong>an</strong></td><td>Mesma ideia do <em>a</em>, mas antes de som de vogal</td><td><em>an apple, an hour</em> (o h de hour é mudo)</td></tr>
+                <tr><td><strong>the</strong></td><td>Algo específico: já conhecido, único ou já mencionado</td><td><em>We visited <strong>the</strong> museum</em> — aquele museu</td></tr>
+                <tr><td><strong>(sem artigo)</strong></td><td>Línguas, esportes, coisas em geral, plural genérico</td><td><em>I study English. She plays soccer.</em></td></tr>
+              </tbody>
+            </table>
+
+            <h3>Terminações do verbo: o bloco listrado</h3>
+            <p>No nível Fácil, a indicação vem no próprio bloco (<em>play → playing · manter o y + ing</em>). No Médio e no Difícil, o verbo vem separado da sua terminação: você escolhe a <strong>base</strong> (<em>play, study</em>) e depois a <strong>regra</strong> que transforma a palavra, sem subtexto entregando a resposta. É assim que a ortografia se aprende:</p>
+            <table class="tenses">
+              <thead><tr><th>Regra</th><th>Como funciona</th><th>Exemplos</th></tr></thead>
+              <tbody>
+                <tr><td><strong>∅ sem terminação</strong></td><td>Forma base: com I/you/we/they, depois de will/would e de going to</td><td><em>I study · She will help</em></td></tr>
+                <tr><td><strong>+ s / + es</strong></td><td>3ª pessoa do singular no Present Simple (-es depois de -s, -x, -ch, -sh)</td><td><em>play → plays · finish → finishes · pass → passes</em></td></tr>
+                <tr><td><strong>-y → -ies / -ied</strong></td><td>Consoante + y: o y vira i antes de -s e de -ed</td><td><em>study → studies, studied</em></td></tr>
+                <tr><td><strong>manter o y + ing</strong></td><td>Antes de -ing, o y <em>nunca</em> sai</td><td><em>play → playing · study → studying</em></td></tr>
+                <tr><td><strong>+ ed / + d</strong></td><td>Passado e particípio de verbos regulares</td><td><em>visit → visited · live → lived</em></td></tr>
+                <tr><td><strong>-e + ing</strong></td><td>Verbo terminado em -e perde o e antes de -ing</td><td><em>live → living</em></td></tr>
+                <tr><td><strong>irregular</strong></td><td>Alguns verbos mudam por inteiro: decorar pelo uso</td><td><em>sleep → slept · build → built</em></td></tr>
+              </tbody>
+            </table>
+
+            <h3>Perguntas frequentes</h3>
+            <p><strong>Preciso estudar a teoria antes de jogar?</strong> Não. Cada fase ensina a regra em 20 segundos antes de você montar, você pratica montando os blocos e, ao acertar, o jogo explica o porquê de cada peça. Teoria, prática e revisão no mesmo ciclo.</p>
+            <p><strong>É “playing” ou “plaing”?</strong> <em>Playing</em>: antes de -ing o y sempre fica (<em>play → playing, study → studying</em>). O y só vira i antes de -s e -ed quando vem depois de consoante (<em>study → studies</em>), e fica quando vem depois de vogal (<em>play → plays</em>).</p>
+            <p><strong>Por que a frase muda quando volto a uma fase?</strong> Porque cada fase tem um grupo de 5 frases da mesma estrutura gramatical, sorteadas sem repetir até o grupo acabar. Assim você treina a estrutura com palavras novas, em vez de decorar uma resposta única — é a repetição com variação que fixa a gramática. Trocar de nível mantém a mesma frase sorteada, para você comparar o Fácil, o Médio e o Difícil na mesma frase.</p>
+            <p><strong>Qual nível eu escolho?</strong> Fácil: verbo inteiro, indicações completas em cada bloco e regra aberta com exemplos — para começar ou para crianças. Médio: verbo e terminação separados, blocos só com o tipo e vários candidatos em cada tipo, para pensar e descobrir sozinho. Difícil: sem etiquetas nos blocos e regra fechada, para testar de verdade. Em todos os níveis há pelo menos dois blocos de cada tipo: nenhum bloco sozinho entrega a resposta.</p>
+
+            <h3>Os tempos verbais do jogo, em ordem de dificuldade</h3>
+            <table class="tenses">
+              <thead><tr><th>Nível</th><th>Tempo</th><th>Quando usar</th><th>Fórmula</th><th>Exemplo</th></tr></thead>
+              <tbody id="tense-table"></tbody>
+            </table>
+            <p><strong>Atenção a um detalhe que confunde muita gente:</strong> no <em>Present Perfect</em> o verbo principal vai no <strong>particípio</strong> (<em>I have lived</em>). O bloco <em>-ing</em> entra no <em>Present Perfect Continuous</em>, com o auxiliar extra <em>been</em>: <em>She has been studying</em>. O jogo treina os dois, um depois do outro, para a diferença ficar clara.</p>
+            <p><strong>Como pontua:</strong> cada fase vale 100 pontos + bônus pela fase, pela sequência de acertos e pelo nível (Médio +20, Difícil +50). Errar custa 25 pontos da fase; a dica é grátis no Fácil, custa 10 no Médio e 25 no Difícil — mas errar faz parte: a mensagem de erro sempre aponta onde a estrutura quebrou.</p>
+          </div>
+        </details>
+
+        <!-- Escola parceira: conteúdo estático em HTML (legível por
+             buscadores e pela revisão do AdSense), rotulado como
+             publicidade, com rel="sponsored" nos links comerciais e
+             posicionado depois do jogo e do guia — longe dos controles,
+             para nenhum clique ser acidental. -->
+        <aside class="partner" id="escola-parceira" aria-labelledby="escola-title">
+          <p class="ad-label">Publicidade · Escola parceira</p>
+          <h2 id="escola-title">Quer continuar estudando com um professor? Conheça a Escola Popular SD</h2>
+          <p>A <strong>Escola Popular de Idiomas Sarah Domingues</strong> (Escola Popular SD) é uma rede de ensino <strong>online</strong> voltada para a democratização do acesso a idiomas e ao reforço escolar, a <strong>preços sociais</strong>. É coordenada por graduados e estudantes universitários do Rio de Janeiro — incluindo alunos de Letras da UERJ — e oferece <strong>acompanhamento individualizado</strong>. Por enquanto não há sede física aberta ao público: as aulas são somente online, então dá para estudar de qualquer lugar.</p>
+          <ul>
+            <li><strong>Educação acessível</strong>, pensada para quem não pode pagar uma escola de idiomas tradicional.</li>
+            <li><strong>Inglês e espanhol popular</strong>, do básico ao avançado.</li>
+            <li><strong>Reforço escolar</strong> com acompanhamento individual.</li>
+          </ul>
+          <p>Para saber horários, valores e como se matricular, fale direto com a escola:</p>
+          <div class="contact-row">
+            <a class="primary" href="https://wa.me/5521994266889?text=Ol%C3%A1!%20Vim%20pelo%20jogo%20de%20ingl%C3%AAs%20com%20blocos%20e%20quero%20saber%20mais%20sobre%20as%20aulas%20da%20Escola%20Popular%20SD." target="_blank" rel="sponsored noopener">WhatsApp (21) 99426-6889</a>
+            <a href="https://linktr.ee/Escolapopularsd" target="_blank" rel="sponsored noopener">Todos os links da escola</a>
+            <a href="https://www.instagram.com/escolasdpopular_80/" target="_blank" rel="sponsored noopener">Instagram @escolasdpopular_80</a>
+          </div>
+          <p class="disclosure">Este é um espaço de divulgação da Escola Popular SD. O jogo é gratuito e pode ser jogado por completo sem contratar nenhum curso; valores, horários e matrículas são tratados diretamente com a escola, pelos canais acima.</p>
+        </aside>
+
+        <details class="guide" id="privacidade">
+          <summary>Privacidade e termos de uso deste jogo</summary>
+          <div class="guide-body">
+            <h3>Privacidade</h3>
+            <p>Este jogo não pede cadastro, nome, e-mail nem qualquer dado pessoal para jogar, e não salva o seu progresso: pontos, acertos e erros ficam apenas na memória do navegador durante a partida e desaparecem ao fechar a página. Para saber quantas pessoas visitam o site, usamos o Vercel Web Analytics, que conta visitas e visualizações de página de forma agregada e sem cookies, sem identificar você.</p>
+            <p>Se anúncios do Google AdSense forem exibidos nesta página, o Google e seus parceiros podem usar cookies para exibir anúncios com base nas suas visitas a este e a outros sites. Você pode desativar a publicidade personalizada nas <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">configurações de anúncios do Google</a>. Os links da escola parceira levam a sites de terceiros (WhatsApp, Instagram e Linktree), que têm suas próprias políticas de privacidade.</p>
+            <h3>Termos de uso</h3>
+            <p>O jogo é um material educacional gratuito, oferecido como está, para estudo pessoal de gramática do inglês americano. Ele complementa — mas não substitui — aulas, livros e a orientação de um professor. As informações sobre a Escola Popular SD são de responsabilidade da própria escola.</p>
+          </div>
+        </details>
+      </main>
+
+      <footer class="site-footer">
+        <nav aria-label="Links do site">
+          <a href="#escola-parceira">Escola parceira</a>
+          <a href="#privacidade">Privacidade e termos</a>
+        </nav>
+        <p>Jogo gratuito de inglês com blocos: aprenda a regra em 20 segundos, monte a frase e entenda o porquê de cada peça — do Present Simple ao Third Conditional.</p>
+      </footer>
+    </div>
+
+    <!-- Modal de vitória -->
+    <div class="overlay" id="overlay-win" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <div class="modal">
+        <h2 id="win-title">Você acertou!</h2>
+        <p class="big-sentence" id="win-sentence"></p>
+        <p class="translation" id="win-translation"></p>
+        <div class="explain" id="win-explain"></div>
+        <p class="points" id="win-points"></p>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-next" type="button">Próxima fase</button>
+          <button class="btn" id="btn-win-score" type="button">Ver placar</button>
+          <button class="btn btn-danger" id="btn-win-stop" type="button">Parar jogo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal do placar completo -->
+    <div class="overlay" id="overlay-score" role="dialog" aria-modal="true" aria-labelledby="score-title">
+      <div class="modal">
+        <h2 id="score-title">Placar</h2>
+        <div class="score-grid" id="score-grid"></div>
+        <div class="history" id="history"></div>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-score-close" type="button">Voltar ao jogo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de parar / resultado final -->
+    <div class="overlay" id="overlay-stop" role="dialog" aria-modal="true" aria-labelledby="stop-title">
+      <div class="modal">
+        <h2 id="stop-title">Jogo pausado</h2>
+        <div class="stars" id="stop-stars" hidden></div>
+        <p id="stop-text"></p>
+        <div class="score-grid" id="stop-grid"></div>
+        <div class="row">
+          <button class="btn btn-primary" id="btn-resume" type="button">Continuar jogando</button>
+          <button class="btn" id="btn-stop-score" type="button">Ver acertos e erros</button>
+          <button class="btn" id="btn-restart" type="button">Recomeçar do zero</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      /* ================================================================
+         ARQUITETURA (clean code em um arquivo)
+         1. DATA      — tipos de bloco e desafios (conteúdo pedagógico)
+         2. STATE     — estado da partida, só em memória
+         3. AUDIO     — sons gerados com WebAudio (nenhum arquivo)
+         4. GAME      — regras puras: validar, pontuar
+         5. RENDER    — desenhar HUD, bandeja, banco, mapa, modais
+         6. EVENTS    — clique, arrastar (drag & drop) e teclado
+         ================================================================ */
+
+      /* ---------------- 1. DATA ---------------- */
+
+      /**
+       * Tipos de palavra do inglês e sua cor fixa no jogo.
+       * A cor é um andaime pedagógico (scaffolding): o aluno reconhece
+       * o papel gramatical antes mesmo de ler a palavra.
+       */
+      var TYPES = {
+        subject:     { label: "Sujeito",      desc: "Quem faz a ação. O bloco mostra a pessoa: 1ª (I/we), 2ª (you), 3ª (he/she/it/they)." },
+        auxiliary:   { label: "Auxiliar",     desc: "Verbo de apoio que marca o tempo: am/is/are, have/has, had, will, would…" },
+        verb:        { label: "Verbo",        desc: "A ação principal. No Fácil vem inteiro, com a indicação da regra (play → playing); no Médio/Difícil, a base (play) e a terminação vêm em blocos separados." },
+        ending:      { label: "Terminação / regra", desc: "Bloco listrado que transforma o verbo: +s, +ed, manter o y + ing, -y → -ies… Vai colado depois do verbo." },
+        object:      { label: "Complemento",  desc: "Objeto/complemento: recebe a ação ou completa o sentido (English, a book, you)." },
+        article:     { label: "Artigo",       desc: "a / an / the — vem antes do substantivo." },
+        adjective:   { label: "Adjetivo",     desc: "Qualifica o substantivo e vem antes dele: the big museum. Às vezes é opcional." },
+        adverb:      { label: "Tempo/lugar",  desc: "Advérbio ou expressão de tempo/lugar: now, yesterday, since 2020, here." },
+        preposition: { label: "Preposição",   desc: "Liga palavras: to, in, on, at, before (como preposição)…" },
+        conjunction: { label: "Conjunção",    desc: "Liga duas orações: if, before, because, when…" },
+        negation:    { label: "Negação",      desc: "not / never — nega a frase, geralmente depois do auxiliar." }
+      };
+      var TYPE_ORDER = ["subject", "auxiliary", "verb", "ending", "object", "article", "adjective", "adverb", "preposition", "conjunction", "negation"];
+
+      /** Atalho para declarar um bloco: B(palavra, tipo, detalhe). */
+      function B(word, type, sub) { return { word: word, type: type, sub: sub || "" }; }
+
+      /**
+       * Como cada forma verbal se separa em BASE + TERMINAÇÃO/REGRA.
+       * É o coração pedagógico dos níveis Médio/Difícil: o jogador não
+       * escolhe "playing" pronto — escolhe play + "manter o y + ing" e
+       * aprende a ortografia. Chave: forma completa; stem: base;
+       * rule: chave da regra; label: texto do bloco listrado.
+       * Atenção: antes de -ing o y sempre fica (playing, studying);
+       * -y → -ies/-ied só com consoante + y (study → studies/studied);
+       * vogal + y mantém o y (play → plays/played).
+       */
+      var VERB_SPLITS = {
+        study:    { stem: "study", rule: "none",       label: "∅ sem terminação" },
+        studies:  { stem: "study", rule: "y-ies",      label: "-y → -ies" },
+        studied:  { stem: "study", rule: "y-ied",      label: "-y → -ied" },
+        studying: { stem: "study", rule: "keepy-ing",  label: "manter o y + ing" },
+        play:     { stem: "play",  rule: "none",       label: "∅ sem terminação" },
+        plays:    { stem: "play",  rule: "+s",         label: "+ s (y fica)" },
+        played:   { stem: "play",  rule: "+ed",        label: "+ ed (y fica)" },
+        playing:  { stem: "play",  rule: "keepy-ing",  label: "manter o y + ing" },
+        read:     { stem: "read",  rule: "none",       label: "∅ sem terminação" },
+        reading:  { stem: "read",  rule: "+ing",       label: "+ ing" },
+        visit:    { stem: "visit", rule: "none",       label: "∅ sem terminação" },
+        visits:   { stem: "visit", rule: "+s",         label: "+ s" },
+        visited:  { stem: "visit", rule: "+ed",        label: "+ ed" },
+        sleep:    { stem: "sleep", rule: "none",       label: "∅ sem terminação" },
+        sleeping: { stem: "sleep", rule: "+ing",       label: "+ ing" },
+        slept:    { stem: "sleep", rule: "irreg:slept", label: "irregular → slept" },
+        help:     { stem: "help",  rule: "none",       label: "∅ sem terminação" },
+        helps:    { stem: "help",  rule: "+s",         label: "+ s" },
+        helped:   { stem: "help",  rule: "+ed",        label: "+ ed" },
+        live:     { stem: "live",  rule: "none",       label: "∅ sem terminação" },
+        lived:    { stem: "live",  rule: "+d",         label: "+ d" },
+        living:   { stem: "live",  rule: "-e+ing",     label: "-e + ing" },
+        start:    { stem: "start", rule: "none",       label: "∅ sem terminação" },
+        started:  { stem: "start", rule: "+ed",        label: "+ ed" },
+        arrive:   { stem: "arrive", rule: "none",      label: "∅ sem terminação" },
+        arrived:  { stem: "arrive", rule: "+d",        label: "+ d" },
+        fly:      { stem: "fly",   rule: "none",       label: "∅ sem terminação" },
+        flying:   { stem: "fly",   rule: "keepy-ing",  label: "manter o y + ing" },
+        finish:   { stem: "finish", rule: "none",      label: "∅ sem terminação" },
+        finished: { stem: "finish", rule: "+ed",       label: "+ ed" },
+        work:     { stem: "work",  rule: "none",       label: "∅ sem terminação" },
+        worked:   { stem: "work",  rule: "+ed",        label: "+ ed" },
+        working:  { stem: "work",  rule: "+ing",       label: "+ ing" },
+        rest:     { stem: "rest",  rule: "none",       label: "∅ sem terminação" },
+        rested:   { stem: "rest",  rule: "+ed",        label: "+ ed" },
+        build:    { stem: "build", rule: "none",       label: "∅ sem terminação" },
+        built:    { stem: "build", rule: "irreg:built", label: "irregular → built" },
+        pass:     { stem: "pass",  rule: "none",       label: "∅ sem terminação" },
+        passed:   { stem: "pass",  rule: "+ed",        label: "+ ed" },
+        /* Verbos das frases sorteadas (grupo de replay de cada fase):
+           cada paradigma traz base, 3ª pessoa, passado/particípio e -ing
+           para o banco gerar distratores de forma e de terminação. */
+        reads:    { stem: "read",  rule: "+s",         label: "+ s" },
+        visiting: { stem: "visit", rule: "+ing",       label: "+ ing" },
+        sleeps:   { stem: "sleep", rule: "+s",         label: "+ s" },
+        helping:  { stem: "help",  rule: "+ing",       label: "+ ing" },
+        lives:    { stem: "live",  rule: "+s",         label: "+ s" },
+        starts:   { stem: "start", rule: "+s",         label: "+ s" },
+        starting: { stem: "start", rule: "+ing",       label: "+ ing" },
+        arrives:  { stem: "arrive", rule: "+s",        label: "+ s" },
+        arriving: { stem: "arrive", rule: "-e+ing",    label: "-e + ing" },
+        flies:    { stem: "fly",   rule: "y-ies",      label: "-y → -ies" },
+        flew:     { stem: "fly",   rule: "irreg:flew", label: "irregular → flew" },
+        finishes: { stem: "finish", rule: "+es",       label: "+ es" },
+        finishing:{ stem: "finish", rule: "+ing",      label: "+ ing" },
+        works:    { stem: "work",  rule: "+s",         label: "+ s" },
+        rests:    { stem: "rest",  rule: "+s",         label: "+ s" },
+        resting:  { stem: "rest",  rule: "+ing",       label: "+ ing" },
+        builds:   { stem: "build", rule: "+s",         label: "+ s" },
+        building: { stem: "build", rule: "+ing",       label: "+ ing" },
+        passes:   { stem: "pass",  rule: "+es",        label: "+ es" },
+        passing:  { stem: "pass",  rule: "+ing",       label: "+ ing" },
+        eat:      { stem: "eat",   rule: "none",       label: "∅ sem terminação" },
+        eats:     { stem: "eat",   rule: "+s",         label: "+ s" },
+        eating:   { stem: "eat",   rule: "+ing",       label: "+ ing" },
+        ate:      { stem: "eat",   rule: "irreg:ate",  label: "irregular → ate" },
+        try:      { stem: "try",   rule: "none",       label: "∅ sem terminação" },
+        tries:    { stem: "try",   rule: "y-ies",      label: "-y → -ies" },
+        tried:    { stem: "try",   rule: "y-ied",      label: "-y → -ied" },
+        trying:   { stem: "try",   rule: "keepy-ing",  label: "manter o y + ing" },
+        stay:     { stem: "stay",  rule: "none",       label: "∅ sem terminação" },
+        stays:    { stem: "stay",  rule: "+s",         label: "+ s" },
+        stayed:   { stem: "stay",  rule: "+ed",        label: "+ ed" },
+        staying:  { stem: "stay",  rule: "keepy-ing",  label: "manter o y + ing" },
+        call:     { stem: "call",  rule: "none",       label: "∅ sem terminação" },
+        calls:    { stem: "call",  rule: "+s",         label: "+ s" },
+        called:   { stem: "call",  rule: "+ed",        label: "+ ed" },
+        calling:  { stem: "call",  rule: "+ing",       label: "+ ing" },
+        learn:    { stem: "learn", rule: "none",       label: "∅ sem terminação" },
+        learns:   { stem: "learn", rule: "+s",         label: "+ s" },
+        learned:  { stem: "learn", rule: "+ed",        label: "+ ed" },
+        learning: { stem: "learn", rule: "+ing",       label: "+ ing" },
+        write:    { stem: "write", rule: "none",       label: "∅ sem terminação" },
+        writes:   { stem: "write", rule: "+s",         label: "+ s" },
+        wrote:    { stem: "write", rule: "irreg:wrote", label: "irregular → wrote" },
+        writing:  { stem: "write", rule: "-e+ing",     label: "-e + ing" },
+        know:     { stem: "know",  rule: "none",       label: "∅ sem terminação" },
+        knows:    { stem: "know",  rule: "+s",         label: "+ s" },
+        known:    { stem: "know",  rule: "irreg:known", label: "irregular → known" },
+        knowing:  { stem: "know",  rule: "+ing",       label: "+ ing" },
+        cook:     { stem: "cook",  rule: "none",       label: "∅ sem terminação" },
+        cooks:    { stem: "cook",  rule: "+s",         label: "+ s" },
+        cooked:   { stem: "cook",  rule: "+ed",        label: "+ ed" },
+        cooking:  { stem: "cook",  rule: "+ing",       label: "+ ing" },
+        leave:    { stem: "leave", rule: "none",       label: "∅ sem terminação" },
+        leaves:   { stem: "leave", rule: "+s",         label: "+ s" },
+        left:     { stem: "leave", rule: "irreg:left", label: "irregular → left" },
+        leaving:  { stem: "leave", rule: "-e+ing",     label: "-e + ing" },
+        drive:    { stem: "drive", rule: "none",       label: "∅ sem terminação" },
+        drives:   { stem: "drive", rule: "+s",         label: "+ s" },
+        drove:    { stem: "drive", rule: "irreg:drove", label: "irregular → drove" },
+        driving:  { stem: "drive", rule: "-e+ing",     label: "-e + ing" },
+        stop:     { stem: "stop",  rule: "none",       label: "∅ sem terminação" },
+        stops:    { stem: "stop",  rule: "+s",         label: "+ s" },
+        stopped:  { stem: "stop",  rule: "irreg:stopped", label: "dobrar o p + ed" },
+        stopping: { stem: "stop",  rule: "irreg:stopping", label: "dobrar o p + ing" },
+        practice: { stem: "practice", rule: "none",    label: "∅ sem terminação" },
+        practices:{ stem: "practice", rule: "+s",      label: "+ s" },
+        practiced:{ stem: "practice", rule: "+d",      label: "+ d" },
+        practicing:{ stem: "practice", rule: "-e+ing", label: "-e + ing" },
+        win:      { stem: "win",   rule: "none",       label: "∅ sem terminação" },
+        wins:     { stem: "win",   rule: "+s",         label: "+ s" },
+        won:      { stem: "win",   rule: "irreg:won",  label: "irregular → won" },
+        winning:  { stem: "win",   rule: "irreg:winning", label: "dobrar o n + ing" }
+      };
+
+      /** Aplica a regra de terminação a uma base e devolve a forma final. */
+      function applyEnding(stem, rule) {
+        if (rule === "none") return stem;
+        if (rule === "+s") return stem + "s";
+        if (rule === "+es") return stem + "es";
+        if (rule === "+ed") return stem + "ed";
+        if (rule === "+d") return stem + "d";
+        if (rule === "+ing" || rule === "keepy-ing") return stem + "ing";
+        if (rule === "y-ies") return stem.slice(0, -1) + "ies";
+        if (rule === "y-ied") return stem.slice(0, -1) + "ied";
+        if (rule === "-e+ing") return stem.slice(0, -1) + "ing";
+        if (rule.indexOf("irreg:") === 0) return rule.slice(6);
+        return stem;
+      }
+
+      /* A divulgação da Escola Popular SD é HTML estático no fim da
+         página (id="escola-parceira"), rotulada "Publicidade" e com
+         rel="sponsored": legível por buscadores, separada dos controles
+         do jogo e sem depender de JavaScript para aparecer. */
+
+      /**
+       * Desafios em progressão CEFR (A1 → C1), alinhados ao que provas
+       * como o IELTS cobram em Grammatical Range and Accuracy.
+       * - mission: frase em português que o jogador deve montar
+       * - idea:    o significado do tempo verbal, em linguagem simples
+       * - formula: a estrutura (revelada pela dica)
+       * - accepted: sequências de palavras aceitas (variações válidas,
+       *             incluindo adjetivo opcional quando faz sentido)
+       * - bank:    blocos disponíveis, com distratores que testam a forma
+       * - wrongHint: pista específica do erro mais provável da fase
+       * - explain: explicação mostrada ao acertar
+       */
+      var CHALLENGES = [
+        { cefr: "A1", tense: "Present Simple", mission: "Eu estudo inglês todos os dias.",
+          idea: "A ideia: um hábito, algo que acontece sempre. Tempo: Present Simple (presente simples).",
+          formula: "Sujeito + verbo na forma base + complemento + tempo",
+          answer: "I study English every day.",
+          accepted: [["I", "study", "English", "every day"]],
+          bank: [B("I", "subject", "1ª pessoa"), B("study", "verb", "forma base"), B("studies", "verb", "3ª pessoa -s"), B("studied", "verb", "passado"), B("English", "object", ""), B("every day", "adverb", "hábito"), B("yesterday", "adverb", "passado"), B("She", "subject", "3ª pessoa"), B("They", "subject", "3ª pessoa plural"), B("read", "verb", "forma base"), B("playing", "verb", "-ing"), B("music", "object", "música"), B("soccer", "object", "futebol"), B("tomorrow", "adverb", "futuro")],
+          wrongHint: "Confira quem faz a ação e a forma do verbo para essa pessoa: com I, o verbo fica na forma base (study), sem -s.",
+          explain: "Com I / you / we / they, o verbo no Present Simple fica na forma base: I study. O -s só aparece na 3ª pessoa do singular (he/she/it studies). every day é a marca clássica de hábito." },
+
+        { cefr: "A1", tense: "Present Simple · 3ª pessoa", mission: "Ela joga futebol aos domingos.",
+          idea: "A ideia: um hábito dela. Cuidado: na 3ª pessoa do singular, o verbo muda!",
+          formula: "He/She/It + verbo com -s + complemento + tempo",
+          answer: "She plays soccer on Sundays.",
+          accepted: [["She", "plays", "soccer", "on Sundays"]],
+          bank: [B("She", "subject", "3ª pessoa"), B("plays", "verb", "3ª pessoa -s"), B("play", "verb", "forma base"), B("played", "verb", "passado"), B("soccer", "object", ""), B("on Sundays", "adverb", "hábito"), B("yesterday", "adverb", "passado"), B("He", "subject", "3ª pessoa"), B("They", "subject", "3ª pessoa plural"), B("studies", "verb", "3ª pessoa -s"), B("reading", "verb", "-ing"), B("tennis", "object", "tênis"), B("music", "object", "música"), B("tomorrow", "adverb", "futuro")],
+          wrongHint: "She é 3ª pessoa do singular: no Present Simple o verbo ganha -s (plays). E hábito pede expressão de rotina, não de passado.",
+          explain: "She plays: o -s é a assinatura da 3ª pessoa no Present Simple. Nos EUA, futebol é soccer. on Sundays = aos domingos (rotina)." },
+
+        { cefr: "A1", tense: "Present Continuous", mission: "Eu estou lendo um livro agora.",
+          idea: "A ideia: ação acontecendo neste momento, ainda não terminada.",
+          formula: "Sujeito + am/is/are + verbo-ing + complemento + now",
+          answer: "I am reading a book now.",
+          accepted: [["I", "am", "reading", "a", "book", "now"]],
+          bank: [B("I", "subject", "1ª pessoa"), B("am", "auxiliary", "be · I"), B("is", "auxiliary", "be · he/she/it"), B("are", "auxiliary", "be · you/we/they"), B("reading", "verb", "-ing"), B("read", "verb", "forma base"), B("a", "article", "um/uma qualquer"), B("an", "article", "antes de som de vogal"), B("the", "article", "aquele específico"), B("book", "object", ""), B("now", "adverb", "agora"), B("every day", "adverb", "hábito"), B("She", "subject", "3ª pessoa"), B("They", "subject", "3ª pessoa plural"), B("studying", "verb", "-ing"), B("working", "verb", "-ing"), B("magazine", "object", "revista"), B("letter", "object", "carta"), B("yesterday", "adverb", "passado")],
+          learn: "Por que <strong>a</strong> book? <em>Book</em> é contável e singular, então precisa de artigo. É <strong>a</strong> (um livro qualquer, primeira menção), não <strong>the</strong> (aquele livro específico, já conhecido) nem <strong>an</strong> (só antes de som de vogal: an apple, an hour).",
+          wrongHint: "Ação acontecendo agora pede duas peças juntas: o auxiliar be combinando com o sujeito (I am) + verbo com -ing (reading). E o artigo: um livro qualquer, primeira menção = a book.",
+          explain: "Present Continuous = am/is/are + verbo-ing. Com I, o be vira am. E a book: artigo a para um livro qualquer, mencionado pela primeira vez — the seria aquele livro específico." },
+
+        { cefr: "A1", tense: "Present Continuous · verbo + regra", mission: "Ela está jogando futebol agora.",
+          idea: "A ideia: ação acontecendo neste momento. Repare no verbo: play + ing, com o y ficando no lugar.",
+          formula: "Sujeito + am/is/are + verbo base + manter o y + ing + complemento + now",
+          answer: "She is playing soccer now.",
+          accepted: [["She", "is", "playing", "soccer", "now"]],
+          bank: [B("She", "subject", "3ª pessoa"), B("is", "auxiliary", "be · he/she/it"), B("are", "auxiliary", "be · you/we/they"), B("am", "auxiliary", "be · I"), B("playing", "verb", "-ing"), B("plays", "verb", "3ª pessoa -s"), B("played", "verb", "passado"), B("soccer", "object", "sem artigo: esporte"), B("now", "adverb", "agora"), B("on Sundays", "adverb", "hábito"), B("He", "subject", "3ª pessoa"), B("I", "subject", "1ª pessoa"), B("studying", "verb", "-ing"), B("reading", "verb", "-ing"), B("tennis", "object", "tênis"), B("music", "object", "música"), B("yesterday", "adverb", "passado")],
+          learn: "<strong>play + manter o y + ing = playing.</strong> Antes de -ing, o y nunca sai — nem com consoante + y (study → studying). E <em>soccer</em> não leva artigo: esportes e línguas vão sem a/the (play soccer, study English).",
+          wrongHint: "“Está jogando agora” = is + play + manter o y + ing (playing). plays seria hábito; played, passado. E soccer não leva artigo.",
+          explain: "She is playing soccer now: is + playing mostra a ação em andamento. A ortografia: play mantém o y antes de -ing (playing, nunca plaing) — e esporte não leva artigo." },
+
+        { cefr: "A2", tense: "Simple Past", mission: "Nós visitamos o museu ontem. (se quiser, diga que ele é grande)",
+          idea: "A ideia: ação que começou e terminou no passado, com hora marcada: ontem.",
+          formula: "Sujeito + verbo no passado + complemento + tempo passado",
+          answer: "We visited the (big) museum yesterday.",
+          accepted: [["We", "visited", "the", "museum", "yesterday"], ["We", "visited", "the", "big", "museum", "yesterday"]],
+          bank: [B("We", "subject", "1ª pessoa plural"), B("visited", "verb", "passado"), B("visit", "verb", "forma base"), B("visits", "verb", "3ª pessoa -s"), B("the", "article", "aquele específico"), B("a", "article", "um qualquer"), B("an", "article", "antes de som de vogal"), B("big", "adjective", "opcional"), B("museum", "object", ""), B("yesterday", "adverb", "passado"), B("tomorrow", "adverb", "futuro"), B("They", "subject", "3ª pessoa plural"), B("I", "subject", "1ª pessoa"), B("studied", "verb", "passado"), B("played", "verb", "passado"), B("small", "adjective", "pequeno · opcional"), B("new", "adjective", "novo · opcional"), B("park", "object", "parque"), B("school", "object", "escola"), B("every day", "adverb", "hábito")],
+          wrongHint: "yesterday fecha a ação no passado: o verbo precisa estar no passado (visited). O adjetivo big é opcional — se usar, ele vem antes do substantivo: the big museum.",
+          explain: "Simple Past para ação encerrada com tempo definido (yesterday). Verbos regulares ganham -ed: visit → visited. O adjetivo é facultativo e fica entre o artigo e o substantivo." },
+
+        { cefr: "A2", tense: "Past Continuous", mission: "Ele estava dormindo às 8 da noite.",
+          idea: "A ideia: ação em andamento num momento do passado — uma foto do passado, não o filme inteiro.",
+          formula: "Sujeito + was/were + verbo-ing + tempo",
+          answer: "He was sleeping at 8 p.m.",
+          accepted: [["He", "was", "sleeping", "at 8 p.m."], ["at 8 p.m.", "He", "was", "sleeping"]],
+          bank: [B("He", "subject", "3ª pessoa"), B("was", "auxiliary", "be passado · I/he/she/it"), B("were", "auxiliary", "be passado · you/we/they"), B("is", "auxiliary", "be presente"), B("sleeping", "verb", "-ing"), B("slept", "verb", "passado"), B("at 8 p.m.", "adverb", "hora no passado"), B("She", "subject", "3ª pessoa"), B("They", "subject", "3ª pessoa plural"), B("studying", "verb", "-ing"), B("reading", "verb", "-ing"), B("at 9 p.m.", "adverb", "hora no passado"), B("in the morning", "adverb", "de manhã")],
+          wrongHint: "“Estava dormindo” = was/were + verbo-ing. Com He, o be no passado é was.",
+          explain: "Past Continuous = was/were + verbo-ing: ação em progresso num instante do passado. He was sleeping mostra a cena às 8 p.m.; slept contaria o fato encerrado." },
+
+        { cefr: "A2", tense: "Future with will", mission: "Ela vai ajudar você amanhã. (decisão/promessa com will)",
+          idea: "A ideia: futuro com will — promessa, decisão ou previsão.",
+          formula: "Sujeito + will + verbo na forma base + complemento + tempo futuro",
+          answer: "She will help you tomorrow.",
+          accepted: [["She", "will", "help", "you", "tomorrow"]],
+          bank: [B("She", "subject", "3ª pessoa"), B("will", "auxiliary", "futuro"), B("would", "auxiliary", "condicional"), B("help", "verb", "forma base"), B("helps", "verb", "3ª pessoa -s"), B("helped", "verb", "passado"), B("you", "object", ""), B("tomorrow", "adverb", "futuro"), B("yesterday", "adverb", "passado"), B("He", "subject", "3ª pessoa"), B("They", "subject", "3ª pessoa plural"), B("had", "auxiliary", "passado de have"), B("study", "verb", "forma base"), B("visit", "verb", "forma base"), B("me", "object", "mim"), B("him", "object", "ele (objeto)"), B("tonight", "adverb", "hoje à noite")],
+          wrongHint: "Depois de will, o verbo volta para a forma base, sem -s e sem -ed: will help — mesmo com She.",
+          explain: "will + forma base para qualquer pessoa: I will, she will, they will. Quem marca o futuro é o will; o verbo principal fica “descansado” na base." },
+
+        { cefr: "B1", tense: "Future: going to", mission: "Eles vão estudar hoje à noite. (plano já decidido)",
+          idea: "A ideia: plano já decidido para o futuro próximo — em inglês, going to.",
+          formula: "Sujeito + am/is/are + going to + verbo na forma base + tempo",
+          answer: "They are going to study tonight.",
+          accepted: [["They", "are", "going to", "study", "tonight"]],
+          bank: [B("They", "subject", "3ª pessoa plural"), B("are", "auxiliary", "be · you/we/they"), B("is", "auxiliary", "be · he/she/it"), B("going to", "auxiliary", "plano futuro"), B("study", "verb", "forma base"), B("studying", "verb", "-ing"), B("tonight", "adverb", "futuro próximo"), B("last night", "adverb", "passado"), B("We", "subject", "1ª pessoa plural"), B("She", "subject", "3ª pessoa"), B("going", "auxiliary", "sem o to"), B("will", "auxiliary", "futuro"), B("play", "verb", "forma base"), B("worked", "verb", "passado"), B("tomorrow", "adverb", "futuro")],
+          wrongHint: "Plano decidido pede a estrutura completa: are + going to + verbo na forma base. Não esqueça o be combinando com They.",
+          explain: "going to expressa intenção/plano: They are going to study. A estrutura é be + going to + forma base — o be concorda com o sujeito (they are)." },
+
+        { cefr: "B1", tense: "Present Perfect", mission: "Eu moro aqui desde 2020. (começou no passado e continua)",
+          idea: "A ideia: começou no passado e ainda não terminou — a ponte entre passado e presente.",
+          formula: "Sujeito + have/has + particípio + since + ponto de partida",
+          answer: "I have lived here since 2020.",
+          accepted: [["I", "have", "lived", "here", "since 2020"]],
+          bank: [B("I", "subject", "1ª pessoa"), B("have", "auxiliary", "I/you/we/they"), B("has", "auxiliary", "he/she/it"), B("lived", "verb", "particípio"), B("live", "verb", "forma base"), B("living", "verb", "-ing"), B("here", "adverb", "lugar"), B("since 2020", "adverb", "desde quando"), B("She", "subject", "3ª pessoa"), B("We", "subject", "1ª pessoa plural"), B("had", "auxiliary", "passado de have"), B("worked", "verb", "particípio"), B("studied", "verb", "particípio"), B("since 2019", "adverb", "desde quando"), B("for two years", "adverb", "duração")],
+          wrongHint: "Present Perfect = have/has + particípio (lived). Com I usa-se have; o -ing sozinho não forma esse tempo.",
+          explain: "I have lived here since 2020: morei, moro e continuo morando. since marca o ponto de partida. Repare: aqui o verbo vai no particípio (lived), não com -ing." },
+
+        { cefr: "B1", tense: "Present Perfect Continuous", mission: "Ela está estudando desde de manhã. (começou antes e segue acontecendo)",
+          idea: "A ideia: ação que começou no passado, continua agora — e o foco é a duração/processo.",
+          formula: "Sujeito + have/has + been + verbo-ing + since/for + duração",
+          answer: "She has been studying since morning.",
+          accepted: [["She", "has", "been", "studying", "since morning"]],
+          bank: [B("She", "subject", "3ª pessoa"), B("has", "auxiliary", "he/she/it"), B("have", "auxiliary", "I/you/we/they"), B("been", "auxiliary", "particípio de be"), B("studying", "verb", "-ing"), B("studied", "verb", "particípio"), B("since morning", "adverb", "desde quando"), B("yesterday", "adverb", "passado encerrado"), B("He", "subject", "3ª pessoa"), B("They", "subject", "3ª pessoa plural"), B("had", "auxiliary", "passado de have"), B("being", "auxiliary", "-ing de be"), B("working", "verb", "-ing"), B("reading", "verb", "-ing"), B("for two hours", "adverb", "duração")],
+          wrongHint: "São três peças em fila: has (combina com She) + been + verbo-ing (studying). Falta alguma delas?",
+          explain: "Present Perfect Continuous = have/has + been + verbo-ing. É aqui que o -ing entra no “perfect” — sempre com o been no meio: She has been studying." },
+
+        { cefr: "B2", tense: "Past Perfect", mission: "O filme já tinha começado antes de nós chegarmos.",
+          idea: "A ideia: uma ação antes de outra ação no passado — o “passado do passado”.",
+          formula: "Sujeito + had + particípio + before + sujeito + verbo no passado",
+          answer: "The movie had started before we arrived.",
+          accepted: [["The", "movie", "had", "started", "before", "we", "arrived"]],
+          bank: [B("The", "article", "aquele específico"), B("A", "article", "um qualquer"), B("movie", "subject", "3ª pessoa"), B("had", "auxiliary", "passado de have"), B("has", "auxiliary", "presente · he/she/it"), B("started", "verb", "particípio"), B("start", "verb", "forma base"), B("before", "conjunction", "liga orações"), B("we", "subject", "1ª pessoa plural"), B("arrived", "verb", "passado simples"), B("arrive", "verb", "forma base"), B("An", "article", "antes de som de vogal"), B("show", "subject", "programa"), B("they", "subject", "3ª pessoa plural"), B("would", "auxiliary", "condicional"), B("finished", "verb", "particípio"), B("after", "conjunction", "depois"), B("because", "conjunction", "porque")],
+          wrongHint: "Duas ações no passado: a mais antiga ganha had + particípio (had started); a mais recente fica no passado simples (arrived).",
+          explain: "Past Perfect = had + particípio para a ação anterior; Simple Past para a seguinte. had serve para todas as pessoas. É estrutura muito cobrada no IELTS para narrar sequência de eventos." },
+
+        { cefr: "B2", tense: "Future Continuous", mission: "Amanhã a esta hora, eu estarei voando para Nova York.",
+          idea: "A ideia: ação em andamento num momento específico do futuro.",
+          formula: "Sujeito + will + be + verbo-ing + complemento",
+          answer: "This time tomorrow, I will be flying to New York.",
+          accepted: [["this time tomorrow", "I", "will", "be", "flying", "to", "New York"], ["I", "will", "be", "flying", "to", "New York", "this time tomorrow"]],
+          bank: [B("this time tomorrow", "adverb", "momento futuro"), B("I", "subject", "1ª pessoa"), B("will", "auxiliary", "futuro"), B("be", "auxiliary", "forma base de be"), B("flying", "verb", "-ing"), B("fly", "verb", "forma base"), B("to", "preposition", "direção"), B("New York", "object", "destino"), B("this time yesterday", "adverb", "momento passado"), B("tonight", "adverb", "hoje à noite"), B("She", "subject", "3ª pessoa"), B("We", "subject", "1ª pessoa plural"), B("would", "auxiliary", "condicional"), B("been", "auxiliary", "particípio de be"), B("studying", "verb", "-ing"), B("reading", "verb", "-ing"), B("in", "preposition", "em/dentro"), B("from", "preposition", "de (origem)"), B("London", "object", "cidade"), B("Miami", "object", "cidade")],
+          wrongHint: "Future Continuous junta will + be + verbo-ing: will be flying. O be aqui fica na forma base, depois do will.",
+          explain: "will be + verbo-ing desenha a ação em progresso no futuro: a esta hora amanhã, o voo já estará acontecendo. A expressão de tempo pode abrir ou fechar a frase." },
+
+        { cefr: "B2", tense: "Future Perfect", mission: "Até 2030, eles terão terminado o curso.",
+          idea: "A ideia: ação que já estará concluída antes de um prazo no futuro.",
+          formula: "Sujeito + will + have + particípio + complemento + by + prazo",
+          answer: "By 2030, they will have finished the course.",
+          accepted: [["by 2030", "they", "will", "have", "finished", "the", "course"], ["they", "will", "have", "finished", "the", "course", "by 2030"]],
+          bank: [B("by 2030", "adverb", "prazo futuro"), B("they", "subject", "3ª pessoa plural"), B("will", "auxiliary", "futuro"), B("have", "auxiliary", "forma base"), B("finished", "verb", "particípio"), B("finish", "verb", "forma base"), B("the", "article", "aquele específico"), B("a", "article", "um qualquer"), B("course", "object", ""), B("by 2025", "adverb", "prazo futuro"), B("in 2030", "adverb", "em 2030"), B("we", "subject", "1ª pessoa plural"), B("she", "subject", "3ª pessoa"), B("would", "auxiliary", "condicional"), B("had", "auxiliary", "passado de have"), B("studied", "verb", "particípio"), B("visited", "verb", "particípio"), B("an", "article", "antes de som de vogal"), B("project", "object", "projeto"), B("exam", "object", "prova")],
+          wrongHint: "São três peças: will + have + particípio (finished). by 2030 é o prazo — “até 2030”, não “em 2030”.",
+          explain: "Future Perfect = will have + particípio: olhando de 2030 para trás, o curso já estará terminado. by + prazo é a marca clássica desse tempo." },
+
+        { cefr: "C1", tense: "Past Perfect Continuous", mission: "Ele estava trabalhando havia horas antes de descansar.",
+          idea: "A ideia: ação longa em andamento antes de outro momento do passado — foco na duração.",
+          formula: "Sujeito + had + been + verbo-ing + for + duração + before + passado simples",
+          answer: "He had been working for hours before he rested.",
+          accepted: [["He", "had", "been", "working", "for hours", "before", "he", "rested"]],
+          bank: [B("He", "subject", "3ª pessoa"), B("had", "auxiliary", "passado de have"), B("has", "auxiliary", "presente · he/she/it"), B("been", "auxiliary", "particípio de be"), B("working", "verb", "-ing"), B("worked", "verb", "particípio"), B("for hours", "adverb", "duração"), B("before", "conjunction", "liga orações"), B("he", "subject", "3ª pessoa"), B("rested", "verb", "passado simples"), B("She", "subject", "3ª pessoa"), B("she", "subject", "3ª pessoa"), B("would", "auxiliary", "condicional"), B("being", "auxiliary", "-ing de be"), B("studying", "verb", "-ing"), B("for minutes", "adverb", "duração"), B("since morning", "adverb", "desde quando"), B("after", "conjunction", "depois"), B("because", "conjunction", "porque")],
+          wrongHint: "A duração anterior pede had + been + verbo-ing (had been working); o descanso, que veio depois, fica no passado simples (rested).",
+          explain: "Past Perfect Continuous = had been + verbo-ing: enfatiza quanto tempo a ação durou antes do outro fato passado. for hours mede a duração; since marcaria o início." },
+
+        { cefr: "C1", tense: "Passive Voice", mission: "A ponte foi construída em 1990. (não importa quem construiu)",
+          idea: "A ideia: voz passiva — o foco é a ponte, não o construtor. Muito usada em textos acadêmicos e no IELTS.",
+          formula: "Sujeito (recebe a ação) + was/were + particípio + tempo",
+          answer: "The bridge was built in 1990.",
+          accepted: [["The", "bridge", "was", "built", "in 1990"]],
+          bank: [B("The", "article", "aquela específica"), B("A", "article", "uma qualquer"), B("bridge", "subject", "recebe a ação"), B("was", "auxiliary", "be passado · singular"), B("were", "auxiliary", "be passado · plural"), B("built", "verb", "particípio irregular"), B("build", "verb", "forma base"), B("in 1990", "adverb", "tempo passado"), B("not", "negation", "negação"), B("An", "article", "antes de som de vogal"), B("road", "subject", "estrada"), B("school", "subject", "escola"), B("is", "auxiliary", "be presente · he/she/it"), B("finished", "verb", "particípio"), B("visited", "verb", "particípio"), B("in 2000", "adverb", "tempo passado"), B("yesterday", "adverb", "passado"), B("never", "negation", "nunca")],
+          wrongHint: "Voz passiva no passado = was/were + particípio. bridge é singular (was) e build é irregular: build → built → built.",
+          explain: "Passive Voice = be + particípio. The bridge was built: quem construiu some da frase porque não é o foco — recurso central da escrita formal e acadêmica em inglês." },
+
+        { cefr: "C1", tense: "Third Conditional", mission: "Se eu tivesse estudado, eu teria passado. (arrependimento: não aconteceu)",
+          idea: "A ideia: condição impossível no passado — imaginar um passado diferente. Fase final!",
+          formula: "If + sujeito + had + particípio, sujeito + would + have + particípio",
+          answer: "If I had studied, I would have passed.",
+          accepted: [["If", "I", "had", "studied", "I", "would", "have", "passed"]],
+          bank: [B("If", "conjunction", "condição"), B("I", "subject", "1ª pessoa"), B("had", "auxiliary", "passado de have"), B("studied", "verb", "particípio"), B("I", "subject", "1ª pessoa"), B("would", "auxiliary", "condicional"), B("have", "auxiliary", "forma base"), B("passed", "verb", "particípio"), B("pass", "verb", "forma base"), B("will", "auxiliary", "futuro"), B("When", "conjunction", "quando"), B("Because", "conjunction", "porque"), B("you", "subject", "2ª pessoa"), B("you", "subject", "2ª pessoa"), B("has", "auxiliary", "he/she/it"), B("worked", "verb", "particípio")],
+          wrongHint: "Duas metades: If + had + particípio (o passado imaginado) e would + have + particípio (o resultado imaginado). will não entra aqui.",
+          explain: "Third Conditional fala de um passado que não aconteceu: If I had studied, I would have passed. Dominar essa estrutura é sinal clássico de nível avançado (C1) em provas como o IELTS." }
+      ];
+
+      /* ================================================================
+         REPLAY: grupo de frases sorteadas por fase.
+         Cada fase tem 5 frases da MESMA estrutura gramatical: a frase
+         original acima + 4 variantes abaixo. Ao entrar numa fase, o
+         jogo sorteia uma frase do grupo sem repetir até o grupo
+         acabar (shuffle-bag) — repetir a fase treina a estrutura com
+         palavras novas, em vez de decorar uma resposta única.
+         Variante compacta: V(missão, "palavra|tipo|indicação; ...",
+         { verbs: outras bases de verbo p/ distratores,
+           extras: distratores por tipo ("palavra|indicação"),
+           note: explicação específica (artigo/ortografia),
+           answer/alt/front/altEnd: pontuação e ordens aceitas }).
+         O banco de blocos da variante é gerado (buildVariantBank)
+         garantindo pelo menos 2 — quase sempre 3 — blocos de cada
+         tipo presente, como nas frases originais.
+         ================================================================ */
+
+      /** Indicação padrão (subtexto do Fácil) por palavra e tipo. */
+      function defaultSub(word, type) {
+        var w = String(word).toLowerCase();
+        var maps = {
+          subject: { i: "1ª pessoa", you: "2ª pessoa", he: "3ª pessoa", she: "3ª pessoa",
+                     it: "3ª pessoa", we: "1ª pessoa plural", they: "3ª pessoa plural" },
+          auxiliary: { am: "be · I", is: "be · he/she/it", are: "be · you/we/they",
+                       was: "be passado · I/he/she/it", were: "be passado · you/we/they",
+                       have: "have · I/you/we/they", has: "have · he/she/it",
+                       had: "passado de have", will: "futuro", would: "condicional",
+                       be: "forma base de be", been: "particípio de be",
+                       being: "-ing de be", "going to": "plano futuro", going: "sem o to" },
+          article: { a: "um/uma qualquer", an: "antes de som de vogal", the: "aquele específico" },
+          conjunction: { if: "condição", before: "liga orações", after: "depois",
+                         because: "porque", when: "quando" },
+          preposition: { to: "direção", "in": "em/dentro", from: "de (origem)",
+                         by: "por", "with": "com", on: "em/sobre", at: "em/às" },
+          negation: { not: "negação", never: "nunca" }
+        };
+        return (maps[type] && maps[type][w]) || "";
+      }
+
+      /** Atalho para declarar uma variante sorteável de uma fase. */
+      function V(mission, tokens, opts) {
+        opts = opts || {};
+        return { mission: mission, tokens: tokens, answer: opts.answer || "",
+                 alt: opts.alt || null, front: !!opts.front, altEnd: !!opts.altEnd,
+                 extras: opts.extras || {}, verbs: opts.verbs || null,
+                 note: opts.note || "", idea: opts.idea || "" };
+      }
+
+      /** Grupo de replay de cada fase, na mesma ordem de CHALLENGES. */
+      var PHASE_POOLS = [
+        { idea: "A ideia: um hábito, algo que acontece sempre. Tempo: Present Simple (presente simples).",
+          hint: "Confira quem faz a ação: com I/you/we/they, o verbo fica na forma base, sem -s. E a expressão de tempo precisa mostrar hábito.",
+          explain: "No Present Simple, com I / you / we / they o verbo fica na forma base, sem -s — o -s só aparece na 3ª pessoa do singular. A expressão de tempo (every day, on Saturdays…) é a marca do hábito.",
+          variants: [
+            V("Você lê livros todas as manhãs.", "You|subject; read|verb; books|object|livros; every morning|adverb|hábito",
+              { verbs: ["study", "play", "work"], extras: { object: ["music|música", "soccer|futebol"], adverb: ["yesterday|passado", "tomorrow|futuro"] } }),
+            V("Nós jogamos futebol aos sábados.", "We|subject; play|verb; soccer|object|futebol; on Saturdays|adverb|hábito",
+              { verbs: ["study", "read", "work"], extras: { object: ["tennis|tênis", "music|música"], adverb: ["yesterday|passado", "tomorrow|futuro"] } }),
+            V("Eles estudam música todas as noites.", "They|subject; study|verb; music|object|música; every night|adverb|hábito",
+              { verbs: ["read", "play", "learn"], extras: { object: ["English|inglês", "books|livros"], adverb: ["last night|passado", "tomorrow|futuro"] } }),
+            V("Eu ajudo minha mãe todos os dias.", "I|subject; help|verb; my mother|object|minha mãe; every day|adverb|hábito",
+              { verbs: ["visit", "call", "study"], extras: { object: ["my father|meu pai", "my family|minha família"], adverb: ["yesterday|passado", "tomorrow|futuro"] } })
+          ] },
+        { idea: "A ideia: um hábito de outra pessoa. Cuidado: na 3ª pessoa do singular, o verbo muda!",
+          hint: "He/she/it é 3ª pessoa do singular: no Present Simple o verbo ganha -s ou -ies. E hábito pede expressão de rotina, não de passado.",
+          explain: "Na 3ª pessoa do singular (he/she/it), o verbo no Present Simple ganha -s — e vira -ies depois de consoante + y (study → studies). A expressão de tempo mostra a rotina.",
+          variants: [
+            V("Ele estuda inglês todos os dias.", "He|subject; studies|verb; English|object|inglês; every day|adverb|hábito",
+              { verbs: ["learn", "read", "play"], extras: { object: ["music|música", "books|livros"], adverb: ["yesterday|passado", "tomorrow|futuro"] },
+                note: "<strong>study → studies</strong>: consoante + y vira i antes do -s (-y → -ies)." }),
+            V("Ela lê livros todas as noites.", "She|subject; reads|verb; books|object|livros; every night|adverb|hábito",
+              { verbs: ["study", "write", "learn"], extras: { object: ["music|música", "letters|cartas"], adverb: ["last night|passado", "tomorrow|futuro"] } }),
+            V("Ele ajuda a mãe dele aos domingos.", "He|subject; helps|verb; his mother|object|a mãe dele; on Sundays|adverb|hábito",
+              { verbs: ["visit", "call", "study"], extras: { object: ["his father|o pai dele", "his family|a família dele"], adverb: ["yesterday|passado", "tomorrow|futuro"] } }),
+            V("Ela visita a família dela às sextas-feiras.", "She|subject; visits|verb; her family|object|a família dela; on Fridays|adverb|hábito",
+              { verbs: ["help", "call", "study"], extras: { object: ["her mother|a mãe dela", "her school|a escola dela"], adverb: ["yesterday|passado", "tomorrow|futuro"] } })
+          ] },
+        { idea: "A ideia: ação acontecendo neste momento, ainda não terminada.",
+          hint: "Ação acontecendo agora pede duas peças juntas: o auxiliar be combinando com o sujeito + verbo com -ing. E confira o artigo: a/an = um qualquer; the = aquele específico; língua e esporte vão sem artigo.",
+          explain: "Present Continuous = am/is/are + verbo-ing, para ação em andamento agora. Artigo: a/an para um qualquer, primeira menção (an antes de som de vogal); the para aquele específico; línguas e esportes vão sem artigo.",
+          variants: [
+            V("Ela está estudando inglês agora.", "She|subject; is|auxiliary; studying|verb; English|object|inglês; now|adverb|agora",
+              { verbs: ["read", "learn", "play"], extras: { article: ["a", "an", "the"], object: ["music|música", "books|livros"], adverb: ["every day|hábito", "yesterday|passado"] },
+                note: "Sem artigo aqui: línguas vão sem a/the — <em>studying English</em>, como <em>playing soccer</em>." }),
+            V("Eles estão jogando futebol agora.", "They|subject; are|auxiliary; playing|verb; soccer|object|futebol; now|adverb|agora",
+              { verbs: ["study", "read", "work"], extras: { article: ["a", "an", "the"], object: ["tennis|tênis", "music|música"], adverb: ["on Sundays|hábito", "yesterday|passado"] },
+                note: "Sem artigo aqui: esportes vão sem a/the — <em>playing soccer</em>. E o y fica antes de -ing: <em>play → playing</em>." }),
+            V("Ele está comendo uma maçã agora.", "He|subject; is|auxiliary; eating|verb; an|article; apple|object|maçã; now|adverb|agora",
+              { verbs: ["read", "study", "help"], extras: { object: ["banana|banana", "book|livro"], adverb: ["every day|hábito", "yesterday|passado"] },
+                note: "Por que <strong>an</strong> apple? <em>Apple</em> começa com som de vogal, então o artigo é <strong>an</strong> (uma maçã qualquer), não <strong>a</strong> nem <strong>the</strong>." }),
+            V("Nós estamos visitando o museu agora.", "We|subject; are|auxiliary; visiting|verb; the|article; museum|object|museu; now|adverb|agora",
+              { verbs: ["study", "read", "help"], extras: { object: ["park|parque", "school|escola"], adverb: ["every day|hábito", "yesterday|passado"] },
+                note: "Por que <strong>the</strong> museum? É <strong>o</strong> museu, aquele específico que já sabemos qual é — não um museu qualquer (<em>a museum</em>)." })
+          ] },
+        { idea: "A ideia: ação acontecendo neste momento. Repare no verbo: antes de -ing, o y fica no lugar.",
+          hint: "“Está acontecendo agora” = am/is/are + verbo base + manter o y + ing. Confira se o auxiliar combina com o sujeito.",
+          explain: "Present Continuous = am/is/are + verbo-ing. Antes de -ing, o y sempre fica — play → playing, study → studying, fly → flying — nunca plaing ou studiing.",
+          variants: [
+            V("Ele está estudando inglês agora.", "He|subject; is|auxiliary; studying|verb; English|object|inglês; now|adverb|agora",
+              { verbs: ["play", "read", "learn"], extras: { article: ["a", "an", "the"], object: ["music|música", "books|livros"], adverb: ["every day|hábito", "yesterday|passado"] },
+                note: "<strong>study + manter o y + ing = studying.</strong> Mesmo com consoante + y, o y nunca sai antes de -ing. E língua não leva artigo: <em>studying English</em>." }),
+            V("Eles estão empinando uma pipa agora.", "They|subject; are|auxiliary; flying|verb; a|article; kite|object|pipa; now|adverb|agora",
+              { verbs: ["play", "study", "read"], extras: { object: ["ball|bola", "toy|brinquedo"], adverb: ["every day|hábito", "yesterday|passado"] },
+                note: "<strong>fly + manter o y + ing = flying.</strong> E <strong>a</strong> kite é uma pipa qualquer, primeira menção." }),
+            V("Eu estou experimentando um jogo novo agora.", "I|subject; am|auxiliary; trying|verb; a|article; new|adjective|novo; game|object|jogo; now|adverb|agora",
+              { verbs: ["play", "study", "read"], extras: { adjective: ["big|grande", "small|pequeno"], object: ["book|livro", "sport|esporte"], adverb: ["every day|hábito", "yesterday|passado"] },
+                note: "<strong>try + manter o y + ing = trying.</strong> O adjetivo vem antes do substantivo: <em>a new game</em>." }),
+            V("Ela está ficando em casa agora.", "She|subject; is|auxiliary; staying|verb; home|adverb|em casa; now|adverb|agora",
+              { verbs: ["play", "study", "read"], extras: { adverb: ["at school|na escola", "yesterday|passado"] },
+                note: "<strong>stay + manter o y + ing = staying</strong> (vogal + y: o y fica). <em>Home</em> aqui é lugar e não leva artigo nem preposição." })
+          ] },
+        { idea: "A ideia: ação que começou e terminou no passado, com tempo definido.",
+          hint: "Tempo definido no passado fecha a ação: o verbo precisa estar no passado. Se houver adjetivo opcional, ele vem antes do substantivo.",
+          explain: "Simple Past para ação encerrada com tempo definido (yesterday, last night). Verbos regulares ganham -ed, com ajuste do y quando preciso: study → studied, play → played. O adjetivo, quando aparece, é facultativo e fica antes do substantivo.",
+          variants: [
+            V("Ela estudou inglês ontem à noite.", "She|subject; studied|verb; English|object|inglês; last night|adverb|passado",
+              { verbs: ["learn", "read", "play"], extras: { object: ["music|música", "books|livros"], adverb: ["tonight|hoje à noite", "tomorrow|futuro"] },
+                note: "<strong>study → studied</strong>: consoante + y vira i antes de -ed (-y → -ied)." }),
+            V("Eles jogaram futebol ontem.", "They|subject; played|verb; soccer|object|futebol; yesterday|adverb|passado",
+              { verbs: ["study", "visit", "help"], extras: { object: ["tennis|tênis", "music|música"], adverb: ["tomorrow|futuro", "every day|hábito"] },
+                note: "<strong>play → played</strong>: vogal + y mantém o y antes de -ed." }),
+            V("Ele visitou o parque ontem. (se quiser, diga que ele é pequeno)", "He|subject; visited|verb; the|article; small|adjective|pequeno · opcional; park|object|parque; yesterday|adverb|passado",
+              { answer: "He visited the (small) park yesterday.", alt: [["He", "visited", "the", "park", "yesterday"]],
+                verbs: ["study", "play", "help"], extras: { adjective: ["big|grande · opcional", "new|novo · opcional"], object: ["museum|museu", "school|escola"], adverb: ["tomorrow|futuro", "every day|hábito"] },
+                note: "O adjetivo <strong>small</strong> é opcional e fica entre o artigo e o substantivo: <em>the small park</em>." }),
+            V("Nós ajudamos nosso professor ontem.", "We|subject; helped|verb; our teacher|object|nosso professor; yesterday|adverb|passado",
+              { verbs: ["visit", "call", "study"], extras: { object: ["our family|nossa família", "our school|nossa escola"], adverb: ["tomorrow|futuro", "every day|hábito"] } })
+          ] },
+        { idea: "A ideia: ação em andamento num momento do passado — uma foto do passado, não o filme inteiro.",
+          hint: "“Estava acontecendo” = was/were + verbo-ing. Confira se o be no passado combina com o sujeito.",
+          explain: "Past Continuous = was/were + verbo-ing: ação em progresso num instante do passado. A hora pode abrir ou fechar a frase.",
+          variants: [
+            V("Ela estava estudando às 9 da noite.", "She|subject; was|auxiliary; studying|verb; at 9 p.m.|adverb|hora no passado",
+              { front: true, verbs: ["read", "play", "work"], extras: { adverb: ["at 8 p.m.|hora no passado", "in the morning|de manhã"] } }),
+            V("Eles estavam jogando futebol às 5 da tarde.", "They|subject; were|auxiliary; playing|verb; soccer|object|futebol; at 5 p.m.|adverb|hora no passado",
+              { front: true, verbs: ["study", "read", "work"], extras: { object: ["tennis|tênis", "music|música"], adverb: ["at 6 p.m.|hora no passado", "in the morning|de manhã"] } }),
+            V("Nós estávamos lendo às 7 da noite.", "We|subject; were|auxiliary; reading|verb; at 7 p.m.|adverb|hora no passado",
+              { front: true, verbs: ["study", "play", "work"], extras: { adverb: ["at 8 p.m.|hora no passado", "in the morning|de manhã"] } }),
+            V("Eu estava trabalhando às 10 da manhã.", "I|subject; was|auxiliary; working|verb; at 10 a.m.|adverb|hora no passado",
+              { front: true, verbs: ["study", "read", "play"], extras: { adverb: ["at 9 a.m.|hora no passado", "at night|à noite"] } })
+          ] },
+        { idea: "A ideia: futuro com will — promessa, decisão ou previsão.",
+          hint: "Depois de will, o verbo volta para a forma base, sem -s e sem -ed, para qualquer pessoa.",
+          explain: "will + forma base para qualquer pessoa: I will, she will, they will. Quem marca o futuro é o will; o verbo principal fica “descansado” na base.",
+          variants: [
+            V("Eu estudarei inglês hoje à noite. (decisão/promessa com will)", "I|subject; will|auxiliary; study|verb; English|object|inglês; tonight|adverb|futuro próximo",
+              { verbs: ["learn", "read", "play"], extras: { object: ["music|música", "books|livros"], adverb: ["last night|passado", "yesterday|passado"] } }),
+            V("Eles nos visitarão amanhã.", "They|subject; will|auxiliary; visit|verb; us|object|nos; tomorrow|adverb|futuro",
+              { verbs: ["help", "call", "study"], extras: { object: ["me|mim", "them|eles/elas (objeto)"], adverb: ["yesterday|passado", "last night|passado"] } }),
+            V("Ele jogará futebol no domingo.", "He|subject; will|auxiliary; play|verb; soccer|object|futebol; on Sunday|adverb|futuro",
+              { verbs: ["study", "read", "work"], extras: { object: ["tennis|tênis", "music|música"], adverb: ["yesterday|passado", "last Sunday|passado"] } }),
+            V("Nós os ajudaremos hoje à noite.", "We|subject; will|auxiliary; help|verb; them|object|os (eles); tonight|adverb|futuro próximo",
+              { verbs: ["visit", "call", "study"], extras: { object: ["me|mim", "him|ele (objeto)"], adverb: ["last night|passado", "yesterday|passado"] } })
+          ] },
+        { idea: "A ideia: plano já decidido para o futuro — em inglês, going to.",
+          hint: "Plano decidido pede a estrutura completa: am/is/are + going to + verbo na forma base. Não esqueça o be combinando com o sujeito.",
+          explain: "going to expressa intenção/plano já decidido: be + going to + forma base, com o be concordando com o sujeito (I am, she is, they are).",
+          variants: [
+            V("Ela vai jogar futebol amanhã. (plano já decidido)", "She|subject; is|auxiliary; going to|auxiliary; play|verb; soccer|object|futebol; tomorrow|adverb|futuro",
+              { verbs: ["study", "read", "work"], extras: { object: ["tennis|tênis", "music|música"], adverb: ["yesterday|passado", "last night|passado"] } }),
+            V("Eu vou ler um livro hoje à noite. (plano já decidido)", "I|subject; am|auxiliary; going to|auxiliary; read|verb; a|article; book|object|livro; tonight|adverb|futuro próximo",
+              { verbs: ["study", "write", "learn"], extras: { object: ["magazine|revista", "letter|carta"], adverb: ["last night|passado", "yesterday|passado"] },
+                note: "<strong>a book</strong>: um livro qualquer, primeira menção. <em>An</em> só antes de som de vogal; <em>the</em>, aquele específico." }),
+            V("Nós vamos visitar o museu no sábado. (plano já decidido)", "We|subject; are|auxiliary; going to|auxiliary; visit|verb; the|article; museum|object|museu; on Saturday|adverb|futuro",
+              { verbs: ["study", "help", "call"], extras: { object: ["park|parque", "school|escola"], adverb: ["yesterday|passado", "last Saturday|passado"] },
+                note: "<strong>the museum</strong>: o museu específico, já conhecido — por isso <em>the</em>, não <em>a</em>." }),
+            V("Ele vai trabalhar amanhã de manhã. (plano já decidido)", "He|subject; is|auxiliary; going to|auxiliary; work|verb; tomorrow morning|adverb|futuro próximo",
+              { verbs: ["study", "read", "play"], extras: { adverb: ["yesterday morning|passado", "last night|passado"] } })
+          ] },
+        { idea: "A ideia: começou no passado e ainda não terminou — a ponte entre passado e presente.",
+          hint: "Present Perfect = have/has + particípio. Confira se have/has combina com o sujeito e se a missão pede since (início) ou for (duração).",
+          explain: "Present Perfect = have/has + particípio: começou no passado e continua, ou tem resultado agora. since marca o ponto de partida; for mede a duração. Aqui o verbo vai no particípio, não com -ing.",
+          variants: [
+            V("Ela trabalha aqui desde 2021.", "She|subject; has|auxiliary; worked|verb; here|adverb|lugar; since 2021|adverb|desde quando",
+              { verbs: ["live", "study", "help"], extras: { adverb: ["since 2020|desde quando", "for two years|duração"] } }),
+            V("Eles estudam inglês desde 2022.", "They|subject; have|auxiliary; studied|verb; English|object|inglês; since 2022|adverb|desde quando",
+              { verbs: ["learn", "read", "work"], extras: { object: ["music|música", "books|livros"], adverb: ["since 2021|desde quando", "for three years|duração"] },
+                note: "<strong>study → studied</strong> também é o particípio: consoante + y vira i antes de -ed." }),
+            V("Ele mora aqui há cinco anos.", "He|subject; has|auxiliary; lived|verb; here|adverb|lugar; for five years|adverb|duração",
+              { verbs: ["work", "study", "help"], extras: { adverb: ["for two years|duração", "since 2020|desde quando"] },
+                note: "<strong>for five years</strong> mede a duração (há cinco anos); <strong>since</strong> marcaria o ponto de partida (<em>since 2020</em>)." }),
+            V("Nós a conhecemos desde 2019.", "We|subject; have|auxiliary; known|verb; her|object|a (ela); since 2019|adverb|desde quando",
+              { verbs: ["work", "live", "study"], extras: { object: ["him|o (ele)", "them|os/as (eles/elas)"], adverb: ["since 2020|desde quando", "for two years|duração"] },
+                note: "<strong>know → known</strong> é particípio irregular: <em>have known</em> = conhecemos desde então e ainda conhecemos." })
+          ] },
+        { idea: "A ideia: ação que começou no passado, continua agora — e o foco é a duração/processo.",
+          hint: "São três peças em fila: have/has + been + verbo-ing. Confira se have/has combina com o sujeito.",
+          explain: "Present Perfect Continuous = have/has + been + verbo-ing: foco na duração de uma ação que começou antes e segue acontecendo. É aqui que o -ing entra no “perfect” — sempre com o been no meio.",
+          variants: [
+            V("Eu estou trabalhando desde cedo.", "I|subject; have|auxiliary; been|auxiliary; working|verb; since early morning|adverb|desde quando",
+              { verbs: ["study", "read", "play"], extras: { adverb: ["since lunch|desde quando", "for two hours|duração"] } }),
+            V("Eles estão jogando futebol há duas horas.", "They|subject; have|auxiliary; been|auxiliary; playing|verb; soccer|object|futebol; for two hours|adverb|duração",
+              { verbs: ["study", "read", "work"], extras: { object: ["tennis|tênis", "music|música"], adverb: ["for three hours|duração", "since morning|desde quando"] },
+                note: "<strong>for two hours</strong> mede quanto tempo já dura; e o y de <em>play</em> fica antes de -ing: <em>playing</em>." }),
+            V("Ele está lendo desde o almoço.", "He|subject; has|auxiliary; been|auxiliary; reading|verb; since lunch|adverb|desde quando",
+              { verbs: ["study", "work", "play"], extras: { adverb: ["since morning|desde quando", "for an hour|duração"] } }),
+            V("Nós estamos estudando inglês há três horas.", "We|subject; have|auxiliary; been|auxiliary; studying|verb; English|object|inglês; for three hours|adverb|duração",
+              { verbs: ["learn", "read", "work"], extras: { object: ["music|música", "books|livros"], adverb: ["for two hours|duração", "since morning|desde quando"] } })
+          ] },
+        { idea: "A ideia: uma ação antes de outra ação no passado — o “passado do passado”.",
+          hint: "Duas ações no passado: a mais antiga ganha had + particípio; a mais recente fica no passado simples.",
+          explain: "Past Perfect = had + particípio para a ação anterior; Simple Past para a seguinte. had serve para todas as pessoas — estrutura muito cobrada no IELTS para narrar sequência de eventos.",
+          variants: [
+            V("A aula já tinha terminado antes de ela chegar.", "The|article|aquela específica; class|subject|3ª pessoa; had|auxiliary; finished|verb; before|conjunction; she|subject; arrived|verb",
+              { verbs: ["start", "study", "work"], extras: { subject: ["show|programa", "they"] } }),
+            V("O trem já tinha partido antes de nós chegarmos.", "The|article|aquele específico; train|subject|3ª pessoa; had|auxiliary; left|verb; before|conjunction; we|subject; arrived|verb",
+              { verbs: ["finish", "start", "study"], extras: { subject: ["bus|ônibus", "they"] },
+                note: "<strong>leave → left</strong> é irregular: <em>had left</em> = já tinha partido." }),
+            V("Nós tínhamos estudado antes de a prova começar.", "We|subject; had|auxiliary; studied|verb; before|conjunction; the|article|aquela específica; exam|subject|3ª pessoa; started|verb",
+              { verbs: ["finish", "work", "learn"], extras: { subject: ["They", "movie|filme"] } }),
+            V("Ela já tinha preparado o jantar antes de eles chegarem.", "She|subject; had|auxiliary; cooked|verb; dinner|object|jantar; before|conjunction; they|subject; arrived|verb",
+              { verbs: ["finish", "help", "study"], extras: { subject: ["He", "we"], object: ["lunch|almoço", "breakfast|café da manhã"] } })
+          ] },
+        { idea: "A ideia: ação em andamento num momento específico do futuro.",
+          hint: "Future Continuous junta will + be + verbo-ing. O be aqui fica na forma base, depois do will.",
+          explain: "will be + verbo-ing desenha a ação em progresso no futuro: naquele momento, ela já estará acontecendo. A expressão de tempo pode abrir ou fechar a frase.",
+          variants: [
+            V("Amanhã a esta hora, ela estará estudando inglês.", "this time tomorrow|adverb|momento futuro; she|subject; will|auxiliary; be|auxiliary; studying|verb; English|object|inglês",
+              { answer: "This time tomorrow, she will be studying English.", altEnd: true,
+                verbs: ["read", "learn", "work"], extras: { object: ["music|música", "books|livros"], adverb: ["this time yesterday|momento passado", "tonight|hoje à noite"] } }),
+            V("Amanhã às 9 da manhã, nós estaremos trabalhando aqui.", "at 9 a.m. tomorrow|adverb|momento futuro; we|subject; will|auxiliary; be|auxiliary; working|verb; here|adverb|lugar",
+              { answer: "At 9 a.m. tomorrow, we will be working here.", altEnd: true,
+                verbs: ["study", "read", "play"], extras: { adverb: ["at 9 a.m. yesterday|momento passado", "tonight|hoje à noite"] } }),
+            V("Na semana que vem a esta hora, eles estarão jogando futebol.", "this time next week|adverb|momento futuro; they|subject; will|auxiliary; be|auxiliary; playing|verb; soccer|object|futebol",
+              { answer: "This time next week, they will be playing soccer.", altEnd: true,
+                verbs: ["study", "read", "work"], extras: { object: ["tennis|tênis", "music|música"], adverb: ["this time last week|momento passado", "tonight|hoje à noite"] } }),
+            V("Amanhã ao meio-dia, ele estará voando para Miami.", "at noon tomorrow|adverb|momento futuro; he|subject; will|auxiliary; be|auxiliary; flying|verb; to|preposition; Miami|object|destino",
+              { answer: "At noon tomorrow, he will be flying to Miami.", altEnd: true,
+                verbs: ["study", "read", "work"], extras: { object: ["London|cidade", "New York|cidade"], adverb: ["at noon yesterday|momento passado", "tonight|hoje à noite"] },
+                note: "<strong>fly → flying</strong>: o y fica antes de -ing. E <em>to</em> mostra a direção: voando <strong>para</strong> Miami." })
+          ] },
+        { idea: "A ideia: ação que já estará concluída antes de um prazo no futuro.",
+          hint: "São três peças: will + have + particípio. by marca o prazo — “até”, não “em”.",
+          explain: "Future Perfect = will have + particípio: olhando do prazo para trás, a ação já estará concluída. by + prazo é a marca clássica desse tempo.",
+          variants: [
+            V("Até sexta-feira, ela terá terminado o projeto.", "by Friday|adverb|prazo futuro; she|subject; will|auxiliary; have|auxiliary|forma base; finished|verb; the|article|aquele específico; project|object|projeto",
+              { answer: "By Friday, she will have finished the project.", altEnd: true,
+                verbs: ["study", "work", "help"], extras: { object: ["exam|prova", "course|curso"], adverb: ["by Monday|prazo futuro", "on Friday|na sexta-feira"] },
+                note: "<strong>by Friday</strong> = até sexta-feira (prazo). <em>On Friday</em> seria só “na sexta-feira”, sem ideia de prazo." }),
+            V("Até 2028, nós teremos construído a escola.", "by 2028|adverb|prazo futuro; we|subject; will|auxiliary; have|auxiliary|forma base; built|verb; the|article|aquela específica; school|object|escola",
+              { answer: "By 2028, we will have built the school.", altEnd: true,
+                verbs: ["finish", "visit", "study"], extras: { object: ["bridge|ponte", "museum|museu"], adverb: ["by 2030|prazo futuro", "in 2028|em 2028"] },
+                note: "<strong>build → built</strong> é particípio irregular: <em>will have built</em>." }),
+            V("Até o ano que vem, ele terá estudado inglês por dois anos.", "by next year|adverb|prazo futuro; he|subject; will|auxiliary; have|auxiliary|forma base; studied|verb; English|object|inglês; for two years|adverb|duração",
+              { answer: "By next year, he will have studied English for two years.", altEnd: true,
+                verbs: ["learn", "work", "read"], extras: { article: ["a", "an", "the"], object: ["music|música", "books|livros"], adverb: ["by next month|prazo futuro", "for three years|duração"] } }),
+            V("Até dezembro, eles terão visitado o museu.", "by December|adverb|prazo futuro; they|subject; will|auxiliary; have|auxiliary|forma base; visited|verb; the|article|aquele específico; museum|object|museu",
+              { answer: "By December, they will have visited the museum.", altEnd: true,
+                verbs: ["finish", "study", "help"], extras: { object: ["park|parque", "school|escola"], adverb: ["by November|prazo futuro", "in December|em dezembro"] } })
+          ] },
+        { idea: "A ideia: ação longa em andamento antes de outro momento do passado — foco na duração.",
+          hint: "A duração anterior pede had + been + verbo-ing; o fato que veio depois fica no passado simples.",
+          explain: "Past Perfect Continuous = had been + verbo-ing: enfatiza quanto tempo a ação durou antes do outro fato passado. for mede a duração; since marcaria o início.",
+          variants: [
+            V("Ela estava estudando havia horas antes de descansar.", "She|subject; had|auxiliary; been|auxiliary; studying|verb; for hours|adverb|duração; before|conjunction; she|subject; rested|verb",
+              { verbs: ["read", "work", "play"], extras: { adverb: ["for minutes|duração", "since morning|desde quando"] } }),
+            V("Eles estavam jogando futebol havia horas antes de descansar.", "They|subject; had|auxiliary; been|auxiliary; playing|verb; soccer|object|futebol; for hours|adverb|duração; before|conjunction; they|subject; rested|verb",
+              { verbs: ["study", "read", "work"], extras: { object: ["tennis|tênis", "music|música"], adverb: ["for minutes|duração", "since morning|desde quando"] } }),
+            V("Eu estava lendo havia uma hora antes de dormir.", "I|subject; had|auxiliary; been|auxiliary; reading|verb; for an hour|adverb|duração; before|conjunction; I|subject; slept|verb",
+              { verbs: ["study", "work", "play"], extras: { adverb: ["for two hours|duração", "since morning|desde quando"] },
+                note: "<strong>sleep → slept</strong> é irregular no passado simples: <em>before I slept</em>." }),
+            V("Ele estava dirigindo havia horas antes de parar.", "He|subject; had|auxiliary; been|auxiliary; driving|verb; for hours|adverb|duração; before|conjunction; he|subject; stopped|verb",
+              { verbs: ["work", "study", "read"], extras: { adverb: ["for minutes|duração", "since morning|desde quando"] },
+                note: "<strong>drive → driving</strong> perde o -e antes de -ing; <strong>stop → stopped</strong> dobra o p antes de -ed." })
+          ] },
+        { idea: "A ideia: voz passiva — o foco é quem recebe a ação, não quem a fez. Muito usada em textos acadêmicos e no IELTS.",
+          hint: "Voz passiva no passado = was/were + particípio. Confira se o sujeito é singular ou plural.",
+          explain: "Passive Voice = be + particípio: quem fez a ação some da frase (ou aparece no fim, com by) porque o foco é quem a recebe — recurso central da escrita formal e acadêmica em inglês.",
+          variants: [
+            V("A escola foi construída em 2005.", "The|article|aquela específica; school|subject|recebe a ação; was|auxiliary; built|verb; in 2005|adverb|tempo passado",
+              { verbs: ["finish", "visit", "study"], extras: { subject: ["bridge|ponte", "road|estrada"], adverb: ["in 2010|tempo passado", "yesterday|passado"], negation: ["not", "never"] },
+                note: "<strong>build → built</strong> é particípio irregular: <em>was built</em> = foi construída." }),
+            V("As casas foram construídas em 2010.", "The|article|aquelas específicas; houses|subject|recebem a ação; were|auxiliary|be passado · plural; built|verb; in 2010|adverb|tempo passado",
+              { verbs: ["finish", "visit", "study"], extras: { subject: ["school|escola", "bridge|ponte"], adverb: ["in 2005|tempo passado", "yesterday|passado"], negation: ["not", "never"] },
+                note: "<em>Houses</em> é plural, então o be no passado é <strong>were</strong>: <em>were built</em>." }),
+            V("O livro foi terminado em 2020.", "The|article|aquele específico; book|subject|recebe a ação; was|auxiliary; finished|verb; in 2020|adverb|tempo passado",
+              { verbs: ["build", "visit", "study"], extras: { subject: ["museum|museu", "school|escola"], adverb: ["in 2019|tempo passado", "yesterday|passado"], negation: ["not", "never"] } }),
+            V("O museu foi visitado por muitas pessoas em 2023.", "The|article|aquele específico; museum|subject|recebe a ação; was|auxiliary; visited|verb; by|preposition; many people|object|muitas pessoas; in 2023|adverb|tempo passado",
+              { verbs: ["build", "finish", "study"], extras: { subject: ["school|escola", "bridge|ponte"], object: ["few people|poucas pessoas", "many children|muitas crianças"], adverb: ["in 2020|tempo passado", "yesterday|passado"], negation: ["not", "never"] },
+                note: "Na voz passiva, quem fez a ação pode aparecer no fim com <strong>by</strong>: <em>visited by many people</em>." })
+          ] },
+        { idea: "A ideia: condição impossível no passado — imaginar um passado diferente. Fase final!",
+          hint: "Duas metades: If + had + particípio (o passado imaginado) e would + have + particípio (o resultado imaginado). will não entra aqui.",
+          explain: "Third Conditional fala de um passado que não aconteceu: If + had + particípio, would + have + particípio. Dominar essa estrutura é sinal clássico de nível avançado (C1) em provas como o IELTS.",
+          variants: [
+            V("Se ela tivesse estudado, ela teria passado.", "If|conjunction; she|subject; had|auxiliary; studied|verb; she|subject; would|auxiliary; have|auxiliary|forma base; passed|verb",
+              { answer: "If she had studied, she would have passed.", verbs: ["work", "learn", "practice"] }),
+            V("Se nós tivéssemos trabalhado mais, nós teríamos terminado.", "If|conjunction; we|subject; had|auxiliary; worked|verb; harder|adverb|mais (com mais esforço); we|subject; would|auxiliary; have|auxiliary|forma base; finished|verb",
+              { answer: "If we had worked harder, we would have finished.", verbs: ["study", "practice", "learn"],
+                extras: { adverb: ["faster|mais rápido", "later|mais tarde"] } }),
+            V("Se eles tivessem chegado mais cedo, eles teriam nos ajudado.", "If|conjunction; they|subject; had|auxiliary; arrived|verb; earlier|adverb|mais cedo; they|subject; would|auxiliary; have|auxiliary|forma base; helped|verb; us|object|nos",
+              { answer: "If they had arrived earlier, they would have helped us.", verbs: ["study", "work", "practice"],
+                extras: { adverb: ["later|mais tarde", "faster|mais rápido"], object: ["me|mim", "them|eles/elas (objeto)"] } }),
+            V("Se ele tivesse praticado, ele teria vencido.", "If|conjunction; he|subject; had|auxiliary; practiced|verb; he|subject; would|auxiliary; have|auxiliary|forma base; won|verb",
+              { answer: "If he had practiced, he would have won.", verbs: ["study", "work", "learn"],
+                note: "<strong>win → won</strong> é particípio irregular: <em>would have won</em> = teria vencido." })
+          ] }
+      ];
+
+      /* Liga cada grupo à sua fase: frase original + variantes sorteáveis. */
+      PHASE_POOLS.forEach(function (pool, i) {
+        CHALLENGES[i].poolIdea = pool.idea;
+        CHALLENGES[i].poolHint = pool.hint;
+        CHALLENGES[i].poolExplain = pool.explain;
+        CHALLENGES[i].variants = pool.variants;
+      });
+
+      /** Tabela-resumo do guia: uma linha por tempo, na ordem do jogo. */
+      var TENSE_GUIDE = [
+        ["A1", "Present Simple", "Hábitos e fatos", "Sujeito + verbo base (3ª pessoa: -s)", "I study / She plays"],
+        ["A1", "Present Continuous", "Acontecendo agora", "am/is/are + verbo-ing", "I am reading now"],
+        ["A2", "Simple Past", "Começou e terminou no passado", "verbo no passado (-ed/irregular)", "We visited yesterday"],
+        ["A2", "Past Continuous", "Em andamento num momento do passado", "was/were + verbo-ing", "He was sleeping at 8 p.m."],
+        ["A2", "Future (will)", "Promessa, decisão, previsão", "will + verbo base", "She will help tomorrow"],
+        ["B1", "Future (going to)", "Plano já decidido", "be + going to + verbo base", "They are going to study"],
+        ["B1", "Present Perfect", "Começou no passado e continua / resultado agora", "have/has + particípio", "I have lived here since 2020"],
+        ["B1", "Present Perfect Continuous", "Começou antes e segue; foco na duração", "have/has + been + verbo-ing", "She has been studying"],
+        ["B2", "Past Perfect", "Antes de outra ação no passado", "had + particípio", "The movie had started"],
+        ["B2", "Future Continuous", "Em andamento num momento do futuro", "will + be + verbo-ing", "I will be flying"],
+        ["B2", "Future Perfect", "Concluída antes de um prazo futuro", "will + have + particípio", "They will have finished by 2030"],
+        ["C1", "Past Perfect Continuous", "Duração antes de um momento do passado", "had + been + verbo-ing", "He had been working for hours"],
+        ["C1", "Passive Voice", "Foco em quem recebe a ação", "be + particípio", "The bridge was built in 1990"],
+        ["C1", "Third Conditional", "Passado imaginado / arrependimento", "If + had + particípio, would + have + particípio", "If I had studied, I would have passed"]
+      ];
+
+      /* ---------------- 2. STATE ---------------- */
+      /**
+       * Níveis de dificuldade — a mesma frase, três andaimes (scaffolding):
+       * Fácil: verbo inteiro com as indicações completas em cada bloco
+       *        (pessoa do sujeito, regra da terminação, sentido do
+       *        artigo), regra aberta com exemplos, dica grátis.
+       * Médio: verbo base + bloco de terminação/regra separados e
+       *        blocos só com o tipo — sem pessoa nem transformação no
+       *        subtexto, para o jogador pensar e descobrir sozinho.
+       * Difícil: base + regra, sem etiquetas nos blocos, regra fechada e
+       *        dica mais cara, valendo mais pontos.
+       */
+      var DIFFICULTY = {
+        easy:   { label: "Fácil",   splitVerb: false, ruleOpen: true,  hintCost: 0,  bonus: 0,
+                  desc: "Fácil: o verbo vem inteiro (playing) e cada bloco traz as indicações completas — a pessoa do sujeito, a regra que formou o verbo (play → playing · manter o y + ing) e o sentido do artigo. A regra fica aberta, com exemplos, e a dica é grátis. Ideal para começar e para crianças." },
+        medium: { label: "Médio",   splitVerb: true,  ruleOpen: true,  hintCost: 10, bonus: 20,
+                  desc: "Médio: o verbo vem separado da terminação e os blocos mostram só o tipo (sujeito, auxiliar, verbo…) — nada de “he/she/it” no subtexto entregando a resposta. Em cada tipo há vários blocos para escolher: pense, quebre a cabeça e descubra. Trocar de nível mantém a mesma frase sorteada, só muda o andaime — sem perder os pontos." },
+        hard:   { label: "Difícil", splitVerb: true,  ruleOpen: false, hintCost: 25, bonus: 50,
+                  desc: "Difícil: verbo e terminação separados, blocos sem etiquetas e regra fechada. Vale mais pontos. Trocar de nível mantém a mesma frase sorteada, só muda o andaime — sem perder os pontos." }
+      };
+
+      var state = {
+        difficulty: "medium",
+        phase: 0,               // índice do desafio atual
+        current: null,          // frase sorteada da fase atual (desafio montado)
+        variantBags: {},        // fase -> saco de sorteio (sem repetir até acabar)
+        lastVariant: {},        // fase -> última frase sorteada (evita repetição imediata)
+        unlocked: 0,            // maior fase desbloqueada
+        unlockAll: false,       // modo professor/teste
+        completed: {},          // fase -> true (acertou ou viu a resposta)
+        placed: [],             // ids dos blocos na fileira, em ordem
+        bank: [],               // blocos da fase atual (com id)
+        attempts: 0,            // tentativas erradas na fase atual
+        hintUsed: false,
+        revealed: false,
+        points: 0, hits: 0, misses: 0, streak: 0, bestStreak: 0,
+        history: [],            // {phase, ok, sentence, points}
+        sound: true,
+        phaseStartedAt: Date.now(),
+        finished: false
+      };
+
+      /* ---------------- 3. AUDIO (WebAudio, sem arquivos) ---------------- */
+      var audioCtx = null;
+      /** Toca uma sequência curta de notas. Chamado só após gesto do usuário. */
+      function playNotes(notes) {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t = audioCtx.currentTime;
+          notes.forEach(function (n) {
+            var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = "sine"; osc.frequency.value = n[0];
+            gain.gain.setValueAtTime(0.0001, t + n[1]);
+            gain.gain.exponentialRampToValueAtTime(0.18, t + n[1] + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.32);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(t + n[1]); osc.stop(t + n[1] + 0.35);
+          });
+        } catch (e) { /* sem áudio: o jogo continua visual */ }
+      }
+      var SOUND = {
+        place:  function () { playNotes([[520, 0]]); },
+        remove: function () { playNotes([[340, 0]]); },
+        wrong:  function () { playNotes([[220, 0], [185, 0.14]]); },
+        win:    function () { playNotes([[523, 0], [659, 0.12], [784, 0.24], [1047, 0.38]]); }
+      };
+
+      /* ---------------- 4. GAME (regras puras) ---------------- */
+
+      /** Embaralha uma cópia do array (Fisher–Yates). */
+      function shuffled(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+        }
+        return a;
+      }
+
+      /** Monta a frase exibível a partir das palavras colocadas. */
+      function sentenceOf(words) {
+        if (!words.length) return "";
+        var s = words.join(" ");
+        /* "at 9 p.m." já termina em ponto: não duplicar a pontuação. */
+        return s.charAt(0).toUpperCase() + s.slice(1) +
+          (s.charAt(s.length - 1) === "." ? "" : ".");
+      }
+
+      /** A palavra é um verbo principal desta fase (e pode ser separada)? */
+      function isVerbWord(challenge, word) {
+        var w = String(word).toLowerCase();
+        return !!VERB_SPLITS[w] && challenge.bank.some(function (b) {
+          return b.type === "verb" && b.word.toLowerCase() === w;
+        });
+      }
+
+      /**
+       * Respostas aceitas em PEÇAS, conforme o nível: no Fácil, palavras
+       * inteiras; no Médio/Difícil, cada verbo vira [base, terminação],
+       * ex.: "playing" → ["stem:play", "end:keepy-ing"].
+       */
+      function acceptedPieces(challenge) {
+        if (!DIFFICULTY[state.difficulty].splitVerb) return challenge.accepted;
+        return challenge.accepted.map(function (acc) {
+          var pieces = [];
+          acc.forEach(function (word) {
+            if (isVerbWord(challenge, word)) {
+              var split = VERB_SPLITS[word.toLowerCase()];
+              pieces.push("stem:" + split.stem, "end:" + split.rule);
+            } else pieces.push(word);
+          });
+          return pieces;
+        });
+      }
+
+      /**
+       * Indicação detalhada do bloco — só no Fácil, que herdou as
+       * indicações que antes eram do Médio: a pessoa do sujeito, com
+       * quem o auxiliar combina, o sentido do artigo e a regra que
+       * formou o verbo (play → playing · manter o y + ing).
+       */
+      function detailedSub(b) {
+        var key = b.word.toLowerCase();
+        if (b.type === "verb" && VERB_SPLITS[key]) {
+          var v = VERB_SPLITS[key];
+          if (v.rule === "none") return "forma base · ∅ sem terminação";
+          if (v.rule.indexOf("irreg:") === 0) return v.stem + " → " + b.word + " · irregular";
+          return v.stem + " → " + b.word + " · " + v.label;
+        }
+        if (b.sub) return b.sub;
+        var fallback = { subject: "quem faz a ação", auxiliary: "verbo de apoio",
+          object: "recebe a ação", article: "antes do substantivo",
+          adjective: "qualifica o substantivo", adverb: "tempo/lugar",
+          preposition: "liga palavras", conjunction: "liga orações", negation: "nega a frase" };
+        return fallback[b.type] || "";
+      }
+
+      /**
+       * Banco de blocos da fase conforme o nível. No Médio/Difícil, os
+       * verbos do banco viram uma base por verbo (study) + um bloco
+       * listrado por regra (∅, -y → -ies, manter o y + ing…), sem
+       * duplicar peças iguais — e garantindo cópias suficientes das
+       * peças que a resposta certa usa mais de uma vez.
+       */
+      function buildBank(challenge) {
+        var split = DIFFICULTY[state.difficulty].splitVerb;
+        var blocks = [], seen = {};
+        function push(block) {
+          if (seen[block.value]) return;
+          seen[block.value] = true;
+          blocks.push(block);
+        }
+        challenge.bank.forEach(function (b) {
+          var key = b.word.toLowerCase();
+          if (split && b.type === "verb" && VERB_SPLITS[key]) {
+            var s = VERB_SPLITS[key];
+            // Médio/Difícil: subtexto vazio — só o tipo do bloco aparece.
+            // Nada de "he/she/it" nem "study → studying" entregando a peça.
+            push({ word: s.stem, type: "verb", sub: "", value: "stem:" + s.stem });
+            push({ word: s.label, type: "ending", sub: "",
+                   value: "end:" + s.rule, rule: s.rule });
+          } else {
+            // Fácil: indicações completas. Blocos repetidos de propósito
+            // (dois "I", dois "you") são mantidos.
+            blocks.push({ word: b.word, type: b.type,
+                          sub: state.difficulty === "easy" ? detailedSub(b) : "",
+                          value: b.word });
+          }
+        });
+        if (split) {
+          var needed = {};
+          acceptedPieces(challenge).forEach(function (acc) {
+            var count = {};
+            acc.forEach(function (piece) { count[piece] = (count[piece] || 0) + 1; });
+            Object.keys(count).forEach(function (piece) {
+              needed[piece] = Math.max(needed[piece] || 0, count[piece]);
+            });
+          });
+          Object.keys(needed).forEach(function (piece) {
+            var have = blocks.filter(function (b) { return b.value === piece; }).length;
+            var template = blocks.filter(function (b) { return b.value === piece; })[0];
+            while (template && have < needed[piece]) {
+              blocks.push({ word: template.word, type: template.type, sub: template.sub, value: template.value, rule: template.rule });
+              have++;
+            }
+          });
+        }
+        return shuffled(blocks);
+      }
+
+      /* ---------------- Replay: sorteio e banco da variante ---------------- */
+
+      /** Forma de uma base verbal com a regra pedida (ou a mais próxima). */
+      function formForStem(stem, rule) {
+        var fallbacks = {
+          "none": ["none"], "+s": ["+s", "y-ies", "+es"], "y-ies": ["y-ies", "+s", "+es"],
+          "+es": ["+es", "+s", "y-ies"],
+          "+ed": ["+ed", "y-ied", "+d", "irreg:*", "+s", "y-ies", "+es", "+ing", "keepy-ing", "-e+ing"],
+          "y-ied": ["y-ied", "+ed", "+d", "irreg:*"], "+d": ["+d", "+ed", "y-ied", "irreg:*"],
+          "+ing": ["+ing", "keepy-ing", "-e+ing"], "keepy-ing": ["keepy-ing", "+ing", "-e+ing"],
+          "-e+ing": ["-e+ing", "+ing", "keepy-ing"]
+        };
+        var rules = rule.indexOf("irreg:") === 0
+          ? ["irreg:*", "+ed", "y-ied", "+d"] : (fallbacks[rule] || [rule]);
+        for (var r = 0; r < rules.length; r++) {
+          var forms = Object.keys(VERB_SPLITS);
+          for (var i = 0; i < forms.length; i++) {
+            var split = VERB_SPLITS[forms[i]];
+            if (split.stem !== stem) continue;
+            if (rules[r] === "irreg:*" ? split.rule.indexOf("irreg:") === 0 : split.rule === rules[r]) {
+              return forms[i];
+            }
+          }
+        }
+        return null;
+      }
+
+      /** Formas alternativas do mesmo verbo, para testar a terminação. */
+      function altVerbForms(word, count) {
+        var split = VERB_SPLITS[word.toLowerCase()];
+        if (!split) return [];
+        var priority = {
+          "none": ["+s", "y-ies", "+es", "+ed", "y-ied", "+d", "irreg:*", "+ing", "keepy-ing", "-e+ing"],
+          "+s": ["none", "+ed", "y-ied", "+d", "irreg:*", "+ing", "keepy-ing"],
+          "y-ies": ["none", "y-ied", "keepy-ing"],
+          "+es": ["none", "+ed", "+ing"],
+          "+ed": ["none", "+s", "y-ies", "+es", "+ing", "keepy-ing", "-e+ing"],
+          "y-ied": ["none", "y-ies", "keepy-ing"],
+          "+d": ["none", "-e+ing", "+s"],
+          "irreg": ["none", "+ing", "keepy-ing", "-e+ing", "+s", "y-ies"],
+          "+ing": ["none", "irreg:*", "+ed", "y-ied", "+d", "+s", "y-ies"],
+          "keepy-ing": ["+s", "y-ies", "+ed", "y-ied", "irreg:*", "none"],
+          "-e+ing": ["none", "+d", "+s"]
+        };
+        var key = split.rule.indexOf("irreg:") === 0 ? "irreg" : split.rule;
+        var out = [];
+        (priority[key] || []).forEach(function (rule) {
+          if (out.length >= count) return;
+          var form = formForStem(split.stem, rule === "irreg:*" ? "irreg:x" : rule);
+          if (form && form.toLowerCase() !== word.toLowerCase() && out.indexOf(form) === -1) out.push(form);
+        });
+        return out;
+      }
+
+      /**
+       * Banco de blocos de uma variante sorteada: blocos da resposta +
+       * distratores declarados + distratores automáticos (sujeitos,
+       * auxiliares, artigos, conjunções, preposições e formas do verbo),
+       * de modo que cada tipo presente tenha pelo menos 2 — quase
+       * sempre 3 — opções em todos os níveis. Nenhum bloco sozinho
+       * entrega a resposta, também nas frases sorteadas.
+       */
+      function buildVariantBank(tokens, raw, seed) {
+        var bank = tokens.slice();
+        function add(word, type, sub) {
+          bank.push(B(word, type, sub || defaultSub(word, type)));
+        }
+        function addExtra(spec, type) {
+          var parts = String(spec).split("|");
+          add(parts[0].trim(), type, (parts[1] || "").trim());
+        }
+        Object.keys(raw.extras).forEach(function (type) {
+          raw.extras[type].forEach(function (spec) { addExtra(spec, type); });
+        });
+        var byType = function (type) {
+          return tokens.filter(function (b) { return b.type === type; });
+        };
+        var pronouns = ["she", "he", "they", "we", "you", "i"];
+        var rotated = pronouns.slice(seed % pronouns.length)
+          .concat(pronouns.slice(0, seed % pronouns.length));
+        function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
+
+        if (!raw.extras.subject) {
+          var subjects = byType("subject");
+          var distinct = {};
+          subjects.forEach(function (b) { distinct[b.word.toLowerCase()] = true; });
+          var only = Object.keys(distinct);
+          if (only.length === 1 && pronouns.indexOf(only[0]) !== -1) {
+            var others = rotated.filter(function (p) { return p !== only[0]; });
+            if (subjects.length > 1) {
+              /* Sujeito repetido (He … he): distrator também em par,
+                 com a mesma caixa de cada posição. */
+              add(subjects[0].word === subjects[0].word.toLowerCase() ? others[0] : cap(others[0]), "subject");
+              add(others[0], "subject");
+            } else {
+              var upper = subjects[0].word.charAt(0) === subjects[0].word.charAt(0).toUpperCase();
+              add(upper ? cap(others[0]) : others[0], "subject");
+              add(upper ? cap(others[1]) : others[1], "subject");
+            }
+          }
+        }
+        if (!raw.extras.auxiliary && byType("auxiliary").length) {
+          var auxWords = byType("auxiliary").map(function (b) { return b.word.toLowerCase(); });
+          var priority;
+          if (auxWords.indexOf("going to") !== -1) {
+            var be = auxWords.filter(function (w) { return ["am", "is", "are"].indexOf(w) !== -1; })[0];
+            priority = [be === "are" ? "is" : "are", "going", "will"];
+          } else if (auxWords.indexOf("been") !== -1) {
+            priority = auxWords.indexOf("has") !== -1 ? ["have", "being", "had"]
+              : auxWords.indexOf("have") !== -1 ? ["has", "being", "had"]
+              : ["has", "being", "would"];
+          } else {
+            var contrasts = {
+              am: ["is", "are", "was"], is: ["are", "am", "was"], are: ["is", "am", "were"],
+              was: ["were", "is", "are"], were: ["was", "are", "is"],
+              will: ["would", "had", "has"], would: ["will", "had", "has"],
+              have: ["has", "had", "will"], has: ["have", "had", "will"],
+              had: ["has", "have", "would"], be: ["been", "being", "was"]
+            };
+            priority = (contrasts[auxWords[0]] || []).concat(["will", "has", "were", "is"]);
+          }
+          var needed = auxWords.length >= 3 ? 2 : 3, added = 0;
+          priority.forEach(function (w) {
+            if (added < needed && auxWords.indexOf(w) === -1) { add(w, "auxiliary"); added++; }
+          });
+        }
+        if (!raw.extras.article && byType("article").length) {
+          var art = byType("article")[0].word;
+          var arts = art.charAt(0) === art.charAt(0).toUpperCase() ? ["A", "An", "The"] : ["a", "an", "the"];
+          arts.forEach(function (w) { if (w !== art) add(w, "article"); });
+        }
+        if (!raw.extras.conjunction && byType("conjunction").length) {
+          var conj = byType("conjunction")[0].word;
+          var conjs = conj.toLowerCase() === "if" ? ["When", "Because"] : ["after", "because"];
+          conjs.forEach(function (w) { add(w, "conjunction"); });
+        }
+        if (!raw.extras.preposition && byType("preposition").length) {
+          var prep = byType("preposition")[0].word.toLowerCase();
+          (prep === "by" ? ["with", "from"] : ["in", "from"]).forEach(function (w) { add(w, "preposition"); });
+        }
+        /* Verbos: formas alternativas do(s) verbo(s) da resposta +
+           outros verbos na mesma forma — bases e terminações sempre
+           com pelo menos 3 candidatos no Médio/Difícil. */
+        var verbs = byType("verb");
+        if (verbs.length) {
+          var altCount = verbs.length > 1 ? 1 : 2;
+          verbs.forEach(function (b) {
+            altVerbForms(b.word, altCount).forEach(function (form) { add(form, "verb"); });
+          });
+          var answerStems = verbs.map(function (b) {
+            return VERB_SPLITS[b.word.toLowerCase()].stem;
+          });
+          var candidates = (raw.verbs || ["study", "play", "work", "read"]).slice();
+          var otherCount = verbs.length > 1 ? 1 : 2, othersAdded = 0;
+          candidates.forEach(function (stem) {
+            if (othersAdded >= otherCount || answerStems.indexOf(stem) !== -1) return;
+            var form = formForStem(stem, VERB_SPLITS[verbs[0].word.toLowerCase()].rule);
+            if (form && !bank.some(function (b) {
+              return b.type === "verb" && b.word.toLowerCase() === form.toLowerCase();
+            })) { add(form, "verb"); othersAdded++; }
+          });
+        }
+        return bank;
+      }
+
+      /**
+       * Monta o desafio jogável da frase sorteada: a variante 0 é a
+       * frase original da fase; as demais herdam tempo, fórmula e
+       * nível da fase, com missão, resposta, banco e explicações
+       * próprios.
+       */
+      function variantChallenge(phaseIndex, variantIndex) {
+        var phase = CHALLENGES[phaseIndex];
+        var count = (phase.variants || []).length + 1;
+        if (variantIndex === 0) {
+          return Object.assign({}, phase, { variantIndex: 0, variantCount: count });
+        }
+        var raw = phase.variants[variantIndex - 1];
+        var tokens = raw.tokens.split(";").map(function (part) {
+          var p = part.split("|").map(function (x) { return x.trim(); });
+          return B(p[0], p[1], p[2] || defaultSub(p[0], p[1]));
+        });
+        var words = tokens.map(function (b) { return b.word; });
+        var accepted = [words];
+        if (raw.alt) accepted = accepted.concat(raw.alt);
+        if (raw.front) accepted.push([words[words.length - 1]].concat(words.slice(0, -1)));
+        if (raw.altEnd) accepted.push(words.slice(1).concat(words[0]));
+        return Object.assign({}, phase, {
+          mission: raw.mission,
+          idea: raw.idea || phase.poolIdea || phase.idea,
+          answer: raw.answer || sentenceOf(words),
+          accepted: accepted,
+          bank: buildVariantBank(tokens, raw, phaseIndex + variantIndex),
+          wrongHint: phase.poolHint || phase.wrongHint,
+          explain: phase.poolExplain || phase.explain,
+          learn: raw.note || "",
+          variantIndex: variantIndex,
+          variantCount: count
+        });
+      }
+
+      /**
+       * Sorteia a frase da fase pelo saco embaralhado (shuffle-bag):
+       * cada frase do grupo sai uma vez antes de qualquer repetição,
+       * e a primeira do saco novo nunca é a última do saco anterior.
+       * Com keepVariant (troca de nível), mantém a frase atual.
+       */
+      function drawVariant(phaseIndex, keepVariant) {
+        if (keepVariant && state.current && state.phase === phaseIndex) {
+          return state.current.variantIndex;
+        }
+        var count = (CHALLENGES[phaseIndex].variants || []).length + 1;
+        var bag = state.variantBags[phaseIndex];
+        if (!bag || !bag.length) {
+          bag = [];
+          for (var i = 0; i < count; i++) bag.push(i);
+          bag = shuffled(bag);
+          if (count > 1 && bag[0] === state.lastVariant[phaseIndex]) {
+            var tmp = bag[0]; bag[0] = bag[1]; bag[1] = tmp;
+          }
+          state.variantBags[phaseIndex] = bag;
+        }
+        var index = bag.shift();
+        state.lastVariant[phaseIndex] = index;
+        return index;
+      }
+
+      /** Desafio da frase sorteada em jogo (não a fase em abstrato). */
+      function currentChallenge() {
+        return state.current || CHALLENGES[state.phase];
+      }
+
+      /** Tipo gramatical de uma peça da resposta (para pistas cirúrgicas). */
+      function pieceType(challenge, piece) {
+        if (!piece) return null;
+        if (piece.indexOf("stem:") === 0) return "verb";
+        if (piece.indexOf("end:") === 0) return "ending";
+        for (var i = 0; i < challenge.bank.length; i++) {
+          if (challenge.bank[i].word.toLowerCase() === piece.toLowerCase()) return challenge.bank[i].type;
+        }
+        return null;
+      }
+
+      /**
+       * Frase exibível a partir dos blocos colocados: a terminação se
+       * funde à base anterior (play + manter o y + ing → playing), para
+       * o jogador ver a palavra que ele construiu — certa ou errada.
+       */
+      function sentenceOfBlocks(blocks) {
+        var words = [];
+        blocks.forEach(function (b) {
+          if (b.type === "ending" && words.length) {
+            words[words.length - 1] = applyEnding(words[words.length - 1], b.rule);
+          } else if (b.type === "ending") {
+            words.push("(" + b.word + ")");
+          } else words.push(b.word);
+        });
+        return sentenceOf(words);
+      }
+
+      /**
+       * Valida a sequência montada contra as respostas aceitas.
+       * Retorna { ok } ou { ok:false, prefix, expectedWord } onde prefix é
+       * quantos blocos iniciais estão certos na melhor tentativa — usado
+       * para dar uma pista cirúrgica sem entregar a resposta.
+       */
+      function validate(accepted, words) {
+        var lower = words.map(function (w) { return w.toLowerCase(); });
+        var best = { ok: false, prefix: -1, expectedWord: null };
+        accepted.forEach(function (acc) {
+          var accLower = acc.map(function (w) { return w.toLowerCase(); });
+          if (accLower.length === lower.length && accLower.every(function (w, i) { return w === lower[i]; })) {
+            best = { ok: true, prefix: lower.length, expectedWord: null };
+            return;
+          }
+          var p = 0;
+          while (p < lower.length && p < accLower.length && lower[p] === accLower[p]) p++;
+          if (p > best.prefix) best = { ok: false, prefix: p, expectedWord: acc[p] || null };
+        });
+        return best;
+      }
+
+      /** Pontos da fase: base + bônus de fase/sequência/nível − erros e dica. */
+      function phasePoints() {
+        var diff = DIFFICULTY[state.difficulty];
+        var pts = 100 + state.phase * 10 + Math.min(state.streak, 5) * 10 + diff.bonus;
+        pts -= state.attempts * 25;
+        if (state.hintUsed) pts -= diff.hintCost;
+        return Math.max(30, pts);
+      }
+
+      /* ---------------- 5. RENDER ---------------- */
+      function $(id) { return document.getElementById(id); }
+      var els = {};
+      ["hud-points","hud-hits","hud-misses","hud-streak","progress-bar","progress-fill",
+       "badge-cefr","badge-tense","badge-phase","timer","mission-text","idea","formula",
+       "tray","bank","feedback","map","btn-check","btn-hint","btn-clear","btn-reveal",
+       "overlay-win","win-sentence","win-translation","win-explain","win-points","btn-next",
+       "overlay-score","score-grid","history","overlay-stop","stop-title","stop-stars",
+       "stop-text","stop-grid","btn-resume","legend","tense-table","btn-sound","btn-unlock",
+       "diff-desc","rule-card","rule-body","btn-textsize","tray-how"
+      ].forEach(function (id) { els[id] = $(id); });
+
+      function renderHUD() {
+        els["hud-points"].textContent = state.points;
+        els["hud-hits"].textContent = state.hits;
+        els["hud-misses"].textContent = state.misses;
+        els["hud-streak"].textContent = state.streak;
+        var done = Object.keys(state.completed).length;
+        els["progress-fill"].style.width = (done / CHALLENGES.length * 100) + "%";
+        els["progress-bar"].setAttribute("aria-valuemax", CHALLENGES.length);
+        els["progress-bar"].setAttribute("aria-valuenow", done);
+      }
+
+      /** Cria o elemento visual de um bloco. */
+      function blockEl(block, placed) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "block t-" + block.type;
+        b.dataset.id = block.id;
+        b.draggable = true;
+        b.setAttribute("aria-label", block.word + " — " + TYPES[block.type].label + (block.sub ? ", " + block.sub : "") +
+          (placed ? ". Toque para retirar; setas movem; Delete retira." : ". Toque para adicionar à frase."));
+        var w = document.createElement("span"); w.className = "word"; w.textContent = block.word;
+        var t = document.createElement("span"); t.className = "type";
+        t.textContent = TYPES[block.type].label + (block.sub ? " · " + block.sub : "");
+        b.appendChild(w); b.appendChild(t);
+        return b;
+      }
+
+      function blockById(id) {
+        for (var i = 0; i < state.bank.length; i++) if (state.bank[i].id === id) return state.bank[i];
+        return null;
+      }
+
+      function renderTray() {
+        var tray = els.tray;
+        tray.innerHTML = "";
+        if (!state.placed.length) {
+          var p = document.createElement("p");
+          p.className = "empty";
+          p.textContent = DIFFICULTY[state.difficulty].splitVerb
+            ? "Sua frase aparece aqui. Comece pelo sujeito — quem faz a ação? Depois do verbo, encaixe o bloco listrado da terminação."
+            : "Sua frase aparece aqui. Comece pelo sujeito — quem faz a ação?";
+          tray.appendChild(p);
+          return;
+        }
+        state.placed.forEach(function (id) { tray.appendChild(blockEl(blockById(id), true)); });
+        var period = document.createElement("span");
+        period.className = "period"; period.textContent = ".";
+        period.setAttribute("aria-hidden", "true");
+        tray.appendChild(period);
+      }
+
+      /** Banco agrupado por tipo gramatical, na ordem da frase inglesa. */
+      function renderBank() {
+        var bank = els.bank;
+        bank.innerHTML = "";
+        TYPE_ORDER.forEach(function (type) {
+          var blocks = state.bank.filter(function (b) { return b.type === type; });
+          if (!blocks.length) return;
+          var group = document.createElement("div"); group.className = "bank-group";
+          var h = document.createElement("h3");
+          var sw = document.createElement("span"); sw.className = "swatch t-" + type;
+          h.appendChild(sw);
+          h.appendChild(document.createTextNode(
+            type === "object" ? "Complemento / objeto" :
+            type === "verb" && DIFFICULTY[state.difficulty].splitVerb ? "Verbo (base)" :
+            TYPES[type].label));
+          group.appendChild(h);
+          var row = document.createElement("div"); row.className = "bank-row";
+          blocks.forEach(function (block) {
+            var el = blockEl(block, false);
+            if (state.placed.indexOf(block.id) !== -1) { el.classList.add("used"); el.draggable = false; el.disabled = true; }
+            row.appendChild(el);
+          });
+          group.appendChild(row);
+          bank.appendChild(group);
+        });
+      }
+
+      function renderMap() {
+        var map = els.map;
+        map.innerHTML = "";
+        CHALLENGES.forEach(function (c, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = state.completed[i] ? "✓" : String(i + 1);
+          b.className = i === state.phase ? "current" : (state.completed[i] ? "done" : "");
+          b.disabled = !(state.unlockAll || i <= state.unlocked);
+          b.setAttribute("aria-label", "Fase " + (i + 1) + ": " + c.tense + " (" + c.cefr + ")" +
+            (state.completed[i] ? ", concluída" : b.disabled ? ", bloqueada" : ""));
+          b.title = c.cefr + " · " + c.tense;
+          b.addEventListener("click", function () { loadPhase(i); });
+          map.appendChild(b);
+        });
+      }
+
+      function showFeedback(kind, html) {
+        var f = els.feedback;
+        f.className = "feedback show " + kind;
+        f.innerHTML = html;
+      }
+      function hideFeedback() { els.feedback.className = "feedback"; els.feedback.innerHTML = ""; }
+
+      /**
+       * Cartão "aprenda a regra em 20 segundos": a teoria mora DENTRO do
+       * jogo, antes da prática — fórmula, transformação do verbo
+       * (base + regra = forma) e o porquê do artigo, quando houver.
+       * No Difícil, fica fechado e sem a resposta da transformação.
+       */
+      function renderRule(c) {
+        var diff = DIFFICULTY[state.difficulty];
+        els["rule-card"].open = diff.ruleOpen;
+        if (!diff.ruleOpen) {
+          els["rule-body"].innerHTML = "<p>Nível Difícil: tente lembrar a estrutura do <strong>" +
+            c.tense + "</strong> antes de abrir. Se travar, a dica mostra a fórmula e a próxima peça.</p>";
+          return;
+        }
+        var html = "<p><strong>" + c.tense + " (" + c.cefr + ")</strong> — fórmula: <code>" + c.formula + "</code></p>";
+        if (state.difficulty === "easy") {
+          // Fácil: a transformação aplicada e o porquê, como era no Médio.
+          var seen = {}, transforms = [];
+          c.accepted[0].forEach(function (word) {
+            if (!isVerbWord(c, word)) return;
+            var v = VERB_SPLITS[word.toLowerCase()];
+            var key = v.stem + "|" + v.rule;
+            if (seen[key]) return;
+            seen[key] = true;
+            transforms.push("<strong>" + v.stem + "</strong> + " + v.label + " = <strong>" +
+              applyEnding(v.stem, v.rule) + "</strong>");
+          });
+          if (transforms.length) {
+            html += "<p class='transform'>Como o verbo se forma: " + transforms.join(" · ") + ".</p>";
+          }
+          if (c.learn) html += "<p>" + c.learn + "</p>";
+          else if (c.accepted[0].some(function (w) { return /^(a|an|the)$/i.test(w); })) {
+            html += "<p>Artigo: <strong>a/an</strong> = um/uma qualquer, primeira menção (an antes de som de vogal); " +
+              "<strong>the</strong> = aquele específico, já conhecido. Escolha pelo sentido da missão.</p>";
+          }
+        } else {
+          // Médio: só a fórmula e lembretes gerais da regra — sem aplicar
+          // a transformação ao verbo da resposta nem explicar o artigo
+          // desta frase. Quem decide a peça é o jogador.
+          html += "<p>Lembretes: antes de <strong>-ing</strong> o <strong>y</strong> sempre fica " +
+            "(play → playing); consoante + y vira <strong>i</strong> antes de -s e -ed (study → studies); " +
+            "verbo terminado em -e perde o e antes de -ing (live → living).</p>";
+          if (c.accepted[0].some(function (w) { return /^(a|an|the)$/i.test(w); })) {
+            html += "<p>Artigo: <strong>a/an</strong> = um/uma qualquer, primeira menção (an antes de som de vogal); " +
+              "<strong>the</strong> = aquele específico, já conhecido. Qual é o caso desta missão?</p>";
+          }
+        }
+        els["rule-body"].innerHTML = html;
+      }
+
+      /** Sincroniza botões/descrição do nível e o rótulo da dica. */
+      function renderDifficulty() {
+        var diff = DIFFICULTY[state.difficulty];
+        document.body.dataset.difficulty = state.difficulty;
+        document.querySelectorAll(".diff-btn").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.dataset.diff === state.difficulty));
+        });
+        els["diff-desc"].textContent = diff.desc;
+        els["btn-hint"].textContent = diff.hintCost === 0 ? "Dica (grátis)" : "Dica −" + diff.hintCost + " pts";
+        els["tray-how"].textContent = diff.splitVerb
+          ? "Toque num bloco para adicionar · o bloco listrado é a terminação do verbo e vai logo depois dele · toque num bloco colocado para retirar"
+          : "Toque num bloco para adicionar · as indicações embaixo de cada palavra ajudam a escolher · toque num bloco colocado para retirar";
+      }
+
+      /**
+       * Carrega uma fase sorteando uma frase do grupo dela (sem repetir
+       * até o grupo acabar), embaralha o banco, limpa a fileira e o
+       * relógio. Com keepVariant, mantém a frase sorteada — é o que a
+       * troca de nível faz, para comparar o andaime na mesma frase.
+       */
+      function loadPhase(index, keepVariant) {
+        var variantIndex = drawVariant(index, keepVariant);
+        state.phase = index;
+        state.placed = [];
+        state.attempts = 0;
+        state.hintUsed = false;
+        state.revealed = false;
+        state.phaseStartedAt = Date.now();
+        var c = variantChallenge(index, variantIndex);
+        state.current = c;
+        state.bank = buildBank(c).map(function (b, i) {
+          return { id: index + "-" + variantIndex + "-" + i, word: b.word, type: b.type, sub: b.sub, value: b.value, rule: b.rule };
+        });
+        els["badge-cefr"].textContent = c.cefr;
+        els["badge-tense"].textContent = c.tense;
+        els["badge-phase"].textContent = "Fase " + (index + 1) + " de " + CHALLENGES.length +
+          " · frase sorteada " + (variantIndex + 1) + " de " + c.variantCount;
+        els["mission-text"].textContent = "“" + c.mission + "”";
+        els.idea.textContent = c.idea;
+        els.formula.className = "formula";
+        els.formula.innerHTML = "";
+        els["btn-reveal"].hidden = true;
+        els["btn-check"].disabled = false;
+        renderDifficulty();
+        renderRule(c);
+        hideFeedback();
+        renderTray(); renderBank(); renderMap(); renderHUD();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function scoreCells() {
+        var done = Object.keys(state.completed).length;
+        var total = state.hits + state.misses;
+        var accuracy = total ? Math.round(state.hits / total * 100) + "%" : "—";
+        return [
+          [state.points, "pontos"], [state.hits, "acertos"], [state.misses, "erros"],
+          [accuracy, "precisão"], [state.bestStreak, "maior sequência"],
+          [done + "/" + CHALLENGES.length, "fases concluídas"]
+        ].map(function (c) {
+          return '<div class="cell"><div class="num">' + c[0] + '</div><div class="cap">' + c[1] + "</div></div>";
+        }).join("");
+      }
+
+      function renderScore() {
+        els["score-grid"].innerHTML = scoreCells();
+        var hits = state.history.filter(function (h) { return h.ok; });
+        var misses = state.history.filter(function (h) { return !h.ok; });
+        function list(title, items, cls, mark) {
+          if (!items.length) return "<h3>" + title + "</h3><p>Nada aqui ainda.</p>";
+          return "<h3>" + title + "</h3><ul>" + items.map(function (h) {
+            return '<li><span class="' + cls + '">' + mark + "</span> Fase " + (h.phase + 1) +
+              " (" + CHALLENGES[h.phase].tense + "): <em>" + h.sentence + "</em>" +
+              (h.ok ? " · +" + h.points + " pts" : "") + "</li>";
+          }).join("") + "</ul>";
+        }
+        els.history.innerHTML =
+          list("Acertos", hits, "ok", "✓") + list("Erros para revisar", misses, "no", "✗");
+      }
+
+      /* ---------------- Modais ---------------- */
+      var lastFocus = null;
+      function openModal(id) {
+        lastFocus = document.activeElement;
+        els[id].classList.add("show");
+        var first = els[id].querySelector("button");
+        if (first) first.focus();
+      }
+      function closeModal(id) {
+        els[id].classList.remove("show");
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+      ["overlay-win", "overlay-score", "overlay-stop"].forEach(function (id) {
+        els[id].addEventListener("click", function (e) { if (e.target === els[id]) closeModal(id); });
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        ["overlay-win", "overlay-score", "overlay-stop"].forEach(function (id) {
+          if (els[id].classList.contains("show")) closeModal(id);
+        });
+      });
+
+      /** Confete leve: poucos elementos, removidos ao fim da animação. */
+      function confetti() {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        var colors = ["#93c5fd", "#86efac", "#fdba74", "#f9a8d4", "#c4b5fd", "#f97316", "#facc15"];
+        for (var i = 0; i < 26; i++) {
+          var d = document.createElement("div");
+          d.className = "confetti";
+          d.style.left = Math.random() * 100 + "vw";
+          d.style.background = colors[i % colors.length];
+          d.style.animationDelay = (Math.random() * 0.35) + "s";
+          document.body.appendChild(d);
+          (function (el) { setTimeout(function () { el.remove(); }, 2200); })(d);
+        }
+      }
+
+      /* ---------------- Fluxo do jogo ---------------- */
+      function placedBlocks() {
+        return state.placed.map(function (id) { return blockById(id); });
+      }
+      function placedPieces() {
+        return placedBlocks().map(function (b) { return b.value; });
+      }
+
+      function checkAnswer() {
+        var c = currentChallenge();
+        var pieces = placedPieces();
+        if (!pieces.length) {
+          showFeedback("info", "<p>Monte a frase primeiro: toque nos blocos na ordem em que eles entram na frase em inglês.</p>");
+          return;
+        }
+        var accepted = acceptedPieces(c);
+        var result = validate(accepted, pieces);
+        if (result.ok) { winPhase(c); return; }
+
+        state.attempts++;
+        state.misses++;
+        state.streak = 0;
+        state.history.push({ phase: state.phase, variant: c.variantIndex, ok: false, sentence: sentenceOfBlocks(placedBlocks()), points: 0 });
+        SOUND.wrong();
+        renderHUD();
+
+        var minLen = Math.min.apply(null, accepted.map(function (a) { return a.length; }));
+        var msg;
+        if (pieces.length < minLen) {
+          msg = "Faltam blocos: essa estrutura precisa de pelo menos " + minLen +
+            " peças e você colocou " + pieces.length + ". Pense na fórmula: sujeito, auxiliares, verbo" +
+            (DIFFICULTY[state.difficulty].splitVerb ? " + terminação listrada" : "") + ", complemento…";
+        } else if (result.prefix >= 0 && result.expectedWord) {
+          var type = pieceType(c, result.expectedWord);
+          msg = (result.prefix === 1 ? "Quase! O primeiro bloco está certo. Na posição "
+              : "Quase! Os " + result.prefix + " primeiros blocos estão certos. Na posição ") +
+            (result.prefix + 1) + ", o inglês pede um bloco de <strong>" +
+            (type ? TYPES[type].label.toLowerCase() : "outro tipo") + "</strong> aqui.";
+          if (type === "ending") {
+            msg += " A terminação é a regra que transforma o verbo — confira a ortografia: o y fica antes de -ing, vira i em -ies/-ied depois de consoante, e some o -e antes de -ing.";
+          } else if (type === "article") {
+            msg += " Artigo: a/an = um qualquer, primeira menção; the = aquele específico. Qual é o caso da missão?";
+          }
+        } else {
+          msg = "A ordem ainda não fecha a estrutura desse tempo verbal.";
+        }
+        showFeedback("bad",
+          "<p><strong>Ainda não.</strong> " + msg + "</p><p>" + c.wrongHint + "</p>" +
+          (state.attempts >= 2 ? "<p>Se travar, use <strong>Mostrar a resposta</strong> — estudar a frase certa também conta como aprendizado.</p>" : ""));
+        if (state.attempts >= 2) els["btn-reveal"].hidden = false;
+      }
+
+      function winPhase(c) {
+        var pts = phasePoints();
+        state.points += pts;
+        state.hits++;
+        state.streak++;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+        state.completed[state.phase] = true;
+        state.unlocked = Math.max(state.unlocked, Math.min(state.phase + 1, CHALLENGES.length - 1));
+        state.history.push({ phase: state.phase, variant: c.variantIndex, ok: true, sentence: sentenceOfBlocks(placedBlocks()), points: pts });
+        renderHUD(); renderMap();
+        SOUND.win();
+        confetti();
+        els["win-sentence"].textContent = c.answer;
+        els["win-translation"].textContent = c.mission;
+        // Desmontando a frase: o porquê de cada peça, na ordem montada.
+        var breakdown = placedBlocks().map(function (b) {
+          return "<strong>" + b.word + "</strong> (" + TYPES[b.type].label.toLowerCase() + ")";
+        }).join(" → ");
+        els["win-explain"].innerHTML = "<strong>" + c.tense + " (" + c.cefr + ") · nível " +
+          DIFFICULTY[state.difficulty].label + ".</strong> " + c.explain +
+          (c.learn ? "<br><br>" + c.learn : "") +
+          "<br><br>Peça a peça: " + breakdown +
+          "<br><br><code>" + c.formula + "</code>";
+        els["win-points"].textContent = "+" + pts + " pontos" +
+          (state.streak >= 2 ? " · sequência de " + state.streak + " acertos!" : "");
+        els["btn-next"].textContent =
+          state.phase >= CHALLENGES.length - 1 ? "Ver resultado final" : "Próxima fase";
+        openModal("overlay-win");
+      }
+
+      function nextPhase() {
+        closeModal("overlay-win");
+        if (state.phase >= CHALLENGES.length - 1) { finishGame(); return; }
+        loadPhase(state.phase + 1);
+      }
+
+      function finishGame() {
+        state.finished = true;
+        var done = Object.keys(state.completed).length;
+        var ratio = state.hits / Math.max(1, state.hits + state.misses);
+        var stars = ratio >= 0.85 ? "★★★" : ratio >= 0.6 ? "★★☆" : "★☆☆";
+        els["stop-title"].textContent = "Você completou o jogo!";
+        els["stop-stars"].hidden = false;
+        els["stop-stars"].textContent = stars;
+        els["stop-text"].textContent = "Do Present Simple ao Third Conditional: " + done +
+          " fases concluídas. Revise os erros no placar e jogue de novo para melhorar a precisão — repetição espaçada é o que fixa a gramática.";
+        els["stop-grid"].innerHTML = scoreCells();
+        els["btn-resume"].textContent = "Revisar as fases";
+        openModal("overlay-stop");
+      }
+
+      function stopGame() {
+        closeModal("overlay-win");
+        var done = Object.keys(state.completed).length;
+        els["stop-title"].textContent = "Jogo pausado";
+        els["stop-stars"].hidden = true;
+        els["stop-text"].textContent = done === 0
+          ? "Você ainda não concluiu nenhuma fase. Que tal tentar a primeira? Ela leva menos de um minuto."
+          : "Você concluiu " + done + " de " + CHALLENGES.length + " fases e está na fase " +
+            (state.phase + 1) + " (" + CHALLENGES[state.phase].tense + "). Pode continuar de onde parou ou recomeçar.";
+        els["stop-grid"].innerHTML = scoreCells();
+        els["btn-resume"].textContent = "Continuar jogando";
+        openModal("overlay-stop");
+      }
+
+      function restart() {
+        state.points = 0; state.hits = 0; state.misses = 0;
+        state.streak = 0; state.bestStreak = 0;
+        state.completed = {}; state.history = [];
+        state.unlocked = 0; state.finished = false;
+        /* Os sacos de sorteio ficam: recomeçar também sorteia frase
+           nova, sem repetir a última de cada fase. */
+        closeModal("overlay-stop");
+        loadPhase(0);
+      }
+
+      function revealAnswer() {
+        var c = currentChallenge();
+        state.revealed = true;
+        state.completed[state.phase] = true;
+        state.unlocked = Math.max(state.unlocked, Math.min(state.phase + 1, CHALLENGES.length - 1));
+        renderHUD(); renderMap();
+        showFeedback("info",
+          "<p>A frase certa é:</p><p class='sentence'>" + c.answer + "</p><p>" + c.explain + "</p>" +
+          "<div class='row'><button class='btn btn-primary' type='button' id='btn-reveal-next'>" +
+          (state.phase >= CHALLENGES.length - 1 ? "Ver resultado final" : "Entendi, próxima fase") +
+          "</button></div>");
+        $("btn-reveal-next").addEventListener("click", function () {
+          if (state.phase >= CHALLENGES.length - 1) finishGame();
+          else loadPhase(state.phase + 1);
+        });
+      }
+
+      /* ---------------- 6. EVENTS: toque, clique, arrastar, teclado ---------------- */
+      function addBlock(id, beforeId) {
+        if (state.placed.indexOf(id) !== -1) return;
+        var at = beforeId ? state.placed.indexOf(beforeId) : -1;
+        if (at === -1) state.placed.push(id); else state.placed.splice(at, 0, id);
+        SOUND.place();
+        renderTray(); renderBank();
+      }
+      function removeBlock(id) {
+        state.placed = state.placed.filter(function (x) { return x !== id; });
+        SOUND.remove();
+        renderTray(); renderBank();
+      }
+      function moveBlock(id, dir) {
+        var i = state.placed.indexOf(id), j = i + dir;
+        if (i === -1 || j < 0 || j >= state.placed.length) return;
+        var tmp = state.placed[i]; state.placed[i] = state.placed[j]; state.placed[j] = tmp;
+        renderTray();
+        var el = els.tray.querySelector('[data-id="' + id + '"]');
+        if (el) el.focus();
+      }
+
+      var dragId = null, dragFromTray = false, justDraggedAt = 0;
+
+      document.addEventListener("click", function (e) {
+        var el = e.target.closest ? e.target.closest(".block") : null;
+        if (!el || el.disabled) return;
+        if (Date.now() - justDraggedAt < 250) return; // clique fantasma pós-arrasto
+        var id = el.dataset.id;
+        if (els.tray.contains(el)) removeBlock(id); else addBlock(id);
+      });
+
+      document.addEventListener("dragstart", function (e) {
+        var el = e.target.closest ? e.target.closest(".block") : null;
+        if (!el) return;
+        dragId = el.dataset.id;
+        dragFromTray = els.tray.contains(el);
+        el.classList.add("dragging");
+        if (e.dataTransfer) {
+          e.dataTransfer.setData("text/plain", dragId);
+          e.dataTransfer.effectAllowed = "move";
+        }
+      });
+      document.addEventListener("dragend", function () {
+        dragId = null; dragFromTray = false;
+        justDraggedAt = Date.now();
+        els.tray.classList.remove("over");
+        document.querySelectorAll(".block.dragging").forEach(function (el) { el.classList.remove("dragging"); });
+      });
+      els.tray.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        els.tray.classList.add("over");
+        // Reordenação ao vivo: arrastar um bloco colocado sobre outro troca as posições.
+        if (!dragFromTray || !dragId) return;
+        var over = e.target.closest ? e.target.closest(".block") : null;
+        if (!over || over.dataset.id === dragId) return;
+        var from = state.placed.indexOf(dragId), to = state.placed.indexOf(over.dataset.id);
+        if (from === -1 || to === -1) return;
+        state.placed.splice(from, 1);
+        state.placed.splice(to, 0, dragId);
+        renderTray();
+        var el = els.tray.querySelector('[data-id="' + dragId + '"]');
+        if (el) el.classList.add("dragging");
+      });
+      els.tray.addEventListener("dragleave", function () { els.tray.classList.remove("over"); });
+      els.tray.addEventListener("drop", function (e) {
+        e.preventDefault();
+        els.tray.classList.remove("over");
+        if (!dragId || dragFromTray) return;
+        var over = e.target.closest ? e.target.closest(".block") : null;
+        addBlock(dragId, over ? over.dataset.id : null);
+      });
+
+      els.tray.addEventListener("keydown", function (e) {
+        var el = e.target.closest ? e.target.closest(".block") : null;
+        if (!el) return;
+        if (e.key === "ArrowLeft") { e.preventDefault(); moveBlock(el.dataset.id, -1); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); moveBlock(el.dataset.id, 1); }
+        else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); removeBlock(el.dataset.id); }
+      });
+
+      els["btn-check"].addEventListener("click", checkAnswer);
+      els["btn-clear"].addEventListener("click", function () {
+        state.placed = []; hideFeedback(); renderTray(); renderBank();
+      });
+      els["btn-hint"].addEventListener("click", function () {
+        var c = currentChallenge();
+        state.hintUsed = true;
+        var result = validate(acceptedPieces(c), placedPieces());
+        var nextType = result.expectedWord ? pieceType(c, result.expectedWord) : null;
+        els.formula.innerHTML = "Fórmula do <strong>" + c.tense + "</strong>: <code>" + c.formula + "</code>" +
+          (nextType ? "<br>Próxima peça depois do que já está certo: um bloco de <strong>" +
+            TYPES[nextType].label.toLowerCase() + "</strong>." : "");
+        els.formula.classList.add("show");
+      });
+      document.querySelectorAll(".diff-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (state.difficulty === b.dataset.diff) return;
+          state.difficulty = b.dataset.diff;
+          loadPhase(state.phase, true); // mesmo sorteio, novo nível, mantém pontos
+        });
+      });
+      els["btn-textsize"].addEventListener("click", function () {
+        var large = document.body.classList.toggle("large-text");
+        els["btn-textsize"].setAttribute("aria-pressed", String(large));
+        els["btn-textsize"].textContent = large ? "Letra normal" : "Letra maior";
+      });
+      /* Temas de cor: azul é o padrão de abertura; claro, escuro e alto
+         contraste são escolha do jogador na sessão (nada fica salvo). */
+      var THEME_COLORS = { blue: "#1850a8", light: "#f8fafc", dark: "#070d1f", contrast: "#000000" };
+      document.querySelectorAll("[data-theme-btn]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var theme = b.dataset.themeBtn;
+          document.documentElement.dataset.theme = theme;
+          document.querySelectorAll("[data-theme-btn]").forEach(function (x) {
+            x.setAttribute("aria-pressed", String(x === b));
+          });
+          var meta = document.getElementById("meta-theme-color");
+          if (meta) meta.setAttribute("content", THEME_COLORS[theme]);
+          // Alto contraste também liga a letra maior (dá para desligar depois).
+          if (theme === "contrast" && !document.body.classList.contains("large-text")) {
+            els["btn-textsize"].click();
+          }
+          SOUND.place();
+        });
+      });
+      els["btn-reveal"].addEventListener("click", revealAnswer);
+      els["btn-next"].addEventListener("click", nextPhase);
+      $("btn-score").addEventListener("click", function () { renderScore(); openModal("overlay-score"); });
+      $("btn-win-score").addEventListener("click", function () { closeModal("overlay-win"); renderScore(); openModal("overlay-score"); });
+      $("btn-stop-score").addEventListener("click", function () { closeModal("overlay-stop"); renderScore(); openModal("overlay-score"); });
+      $("btn-score-close").addEventListener("click", function () { closeModal("overlay-score"); });
+      $("btn-stop").addEventListener("click", stopGame);
+      $("btn-win-stop").addEventListener("click", stopGame);
+      els["btn-resume"].addEventListener("click", function () { closeModal("overlay-stop"); });
+      $("btn-restart").addEventListener("click", restart);
+      els["btn-sound"].addEventListener("click", function () {
+        state.sound = !state.sound;
+        els["btn-sound"].textContent = state.sound ? "Som: ligado" : "Som: desligado";
+        els["btn-sound"].setAttribute("aria-pressed", String(state.sound));
+        if (state.sound) SOUND.place();
+      });
+      els["btn-unlock"].addEventListener("click", function () {
+        state.unlockAll = !state.unlockAll;
+        els["btn-unlock"].textContent = state.unlockAll
+          ? "Modo professor/teste: ligado (toque para voltar à progressão)"
+          : "Modo professor/teste: desbloquear todas as fases";
+        renderMap();
+      });
+
+      /* Relógio da fase (1 atualização/segundo: custo desprezível). */
+      setInterval(function () {
+        var s = Math.floor((Date.now() - state.phaseStartedAt) / 1000);
+        els.timer.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+      }, 1000);
+
+      /* ---------------- Guia (legenda + tabela) ---------------- */
+      els.legend.innerHTML = TYPE_ORDER.map(function (type) {
+        return "<li><span class='swatch t-" + type + "'></span><span><strong>" + TYPES[type].label +
+          "</strong><small>" + TYPES[type].desc + "</small></span></li>";
+      }).join("");
+      els["tense-table"].innerHTML = TENSE_GUIDE.map(function (r) {
+        return "<tr><td>" + r[0] + "</td><td><strong>" + r[1] + "</strong></td><td>" + r[2] +
+          "</td><td>" + r[3] + "</td><td><em>" + r[4] + "</em></td></tr>";
+      }).join("");
+
+      /* ---------------- Start ---------------- */
+      loadPhase(0);
+    </script>
+    <!-- Vercel Web Analytics (site estático, sem framework/npm — não
+         precisa instalar @vercel/analytics nem componente React):
+         conta visitas e visualizações de página de forma agregada e
+         sem cookies, alimentando o painel Analytics do projeto.
+         O script /_vercel/insights/script.js é servido pela própria
+         Vercel no deploy (depois de habilitar Web Analytics no painel
+         e fazer um novo deploy); por isso ele só é carregado no
+         domínio *.vercel.app — fora da Vercel nada é carregado e o
+         jogo funciona normalmente. Se um dia o site ganhar domínio
+         próprio, troque a condição abaixo por esse domínio. -->
+    <script>
+      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+      if (/(^|\.)vercel\.app$/.test(location.hostname)) {
+        var vaScript = document.createElement("script");
+        vaScript.defer = true;
+        vaScript.src = "/_vercel/insights/script.js";
+        document.head.appendChild(vaScript);
+      }
+    </script>
+  </body>
+</html>
