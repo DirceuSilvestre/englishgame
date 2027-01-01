@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://englishgame-pink.vercel.app/sitemap.xml
