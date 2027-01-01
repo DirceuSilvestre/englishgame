@@ -427,6 +427,31 @@
       .steps{margin-bottom:8px}
       .diff-desc{margin:4px 0 8px}
       .rule{margin:10px 0}
+
+      /* Opção 4 — trilha, progresso visível e gatilhos éticos de atenção */
+      main{display:flex;flex-direction:column;gap:16px}
+      main>section.card[aria-labelledby="map-title"]{order:-1;padding:18px 20px 14px;background:linear-gradient(135deg,#eaf7ef,#fff8e8)}
+      main>section.card[aria-labelledby="mission"]{order:0}
+      .theme-bar{justify-content:flex-end;opacity:.55;transform:scale(.92);transform-origin:right center}
+      .theme-bar:hover,.theme-bar:focus-within{opacity:1}
+      .hud{position:sticky;top:8px;z-index:20;backdrop-filter:blur(10px)}
+      .steps{display:none}
+      .mission{font-size:clamp(2rem,4vw,3.4rem);line-height:1.08;margin:18px 0 8px}
+      .idea{font-size:1.08rem}
+      .tray{min-height:92px;border:3px dashed #94a3b8;background:#f8fafc}
+      .bank{gap:14px}
+      .block{min-height:64px;font-size:1.12rem;box-shadow:0 5px 0 #0002;transition:transform .15s ease,box-shadow .15s ease}
+      .block:hover{transform:translateY(-3px);box-shadow:0 8px 0 #0002}
+      .actions .btn-primary{font-size:1.2rem;min-height:60px;padding-inline:34px}
+      #map{display:flex;gap:18px;align-items:center;overflow-x:auto;padding:22px 8px 14px;scrollbar-width:thin}
+      #map>*{flex:0 0 auto}
+      #map button{width:76px;height:76px;border-radius:50%!important;font-size:1.05rem;font-weight:800;box-shadow:0 6px 0 #0002;position:relative}
+      #map button:not(:last-child)::after{content:"";position:absolute;left:78px;top:50%;width:18px;border-top:5px dotted #94a3b8}
+      .map-legend{display:none}
+      #btn-unlock{opacity:.65;font-size:.85rem}
+      .attention-strip{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 4px}
+      .attention-strip span{background:#fff;border:2px solid #dbeafe;border-radius:999px;padding:8px 14px;font-weight:700}
+      @media(max-width:640px){.mission{font-size:2rem}#map button{width:64px;height:64px}.theme-bar{display:none}}
     </style>
   </head>
   <body>
@@ -485,7 +510,7 @@
                montando e explicação do porquê DEPOIS de acertar. Ninguém
                precisa estudar gramática antes de jogar. -->
           <details class="rule" id="rule-card">
-            <summary id="rule-summary">Precisa da regra? Abra aqui — 20 segundos</summary>
+            <summary id="rule-summary">Travou? Regra rápida em 20 segundos</summary>
             <div class="rule-body" id="rule-body"></div>
           </details>
           <div class="formula" id="formula"></div>
@@ -510,7 +535,7 @@
 
         <!-- Mapa de fases -->
         <section class="card" aria-labelledby="map-title">
-          <h2 id="map-title" style="margin:0">Mapa de fases — do básico ao IELTS</h2>
+          <h2 id="map-title" style="margin:0">Sua trilha de inglês</h2><div class="attention-strip" aria-label="Meta da sessão"><span>Meta de hoje: concluir 1 fase</span><span>Próximo passo: desbloquear a fase seguinte</span><span>Frase nova a cada retorno</span></div>
           <div class="map" id="map"></div>
           <p class="map-legend">A1–A2: presente, passado e futuro do dia a dia · B1: tempos perfeitos · B2–C1: estruturas cobradas em provas como o IELTS. Acerte uma fase para desbloquear a próxima. Cada fase tem um grupo de 5 frases da mesma estrutura: ao entrar, uma é sorteada — sem repetir até o grupo acabar. Voltar a uma fase é jogar uma frase nova.</p>
           <p style="margin:10px 0 0"><button class="btn" id="btn-unlock" type="button">Modo professor/teste: desbloquear todas as fases</button></p>
